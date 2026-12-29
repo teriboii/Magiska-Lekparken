@@ -483,19 +483,5 @@ document.addEventListener('touchend',()=>{dragging=false;document.querySelectorA
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});animate();
 }
 }
-// Load Three.js with a fallback CDN. A failed CDN must not leave the player staring at a blank turquoise screen.
-(function loadThree(){
- const sources=['./vendor/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
- let i=0;
- function next(){
-  if(i>=sources.length){
-   const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#302064;color:#fff8df;text-align:center;font: bold 20px system-ui';
-   msg.innerHTML='<div><div style="font-size:64px">🌈</div><h2>Magiska Lekparken laddas inte</h2><p>3D-motorn kunde inte hämtas. Kontrollera internetanslutningen och öppna HTML-filen i Chrome eller Edge, inte i en inbyggd förhandsvisning.</p><button onclick="location.reload()" style="padding:14px 22px;border-radius:14px;border:0;background:#ffdf75;color:#302064;font-weight:bold">Försök igen</button></div>';
-   document.body.appendChild(msg);return;
-  }
-  const sc=document.createElement('script');sc.src=sources[i++];sc.onload=()=>{try{launchGame();setTimeout(()=>{if(!document.querySelector('#game canvas')){console.warn('Startkontroll: 3D-canvas saknas efter launchGame.');try{launchGame()}catch(e){showError(e)}if(!document.querySelector('#game canvas'))showError(new Error('3D-världen startade inte: canvas saknas efter två startförsök. THREE laddad: '+String(!!window.THREE))) }},700)}catch(e){console.error('Fel när spelet startade:',e);showError(e)}};sc.onerror=next;document.head.appendChild(sc);
- }
- function showError(e){const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:999999;background:#302064;color:#fff8df;padding:28px;font:18px system-ui;overflow:auto';const h=document.createElement('h2');h.textContent='Något gick fel när lekparken startade';const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap;font:13px monospace';p.textContent=String(e&&e.stack||e);msg.append(h,p);document.body.appendChild(msg)}
- next();
-})();
-</script><script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline-stöd kunde inte aktiveras:',e)));}</script></body></html>
+</script><script src="./vendor/three.min.js"></script><script>try{launchGame();if(!document.querySelector('#game canvas'))throw new Error('Spelet startade men skapade ingen 3D-canvas.');}catch(e){console.error('Startfel:',e);const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:8%;z-index:999999;background:#302064;color:#fff8df;border:3px solid #ffdf75;border-radius:20px;padding:24px;font:16px system-ui;overflow:auto';const h=document.createElement('h2');h.textContent='Magiska Lekparken kunde inte starta';const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap';p.textContent=String(e&&e.stack||e);panel.append(h,p);document.body.appendChild(panel)}</script>
+</script></body></html>
