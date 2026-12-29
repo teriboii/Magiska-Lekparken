@@ -50,6 +50,7 @@ jobs:
               const runtimeError = document.querySelector('#runtime-error');
               return {
                 title: document.title,
+                launchDebug: window.__launchDebug || '',
                 canvasExists: !!canvas,
                 canvasWidth: canvas?.width || 0,
                 canvasHeight: canvas?.height || 0,
