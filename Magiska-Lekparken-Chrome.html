@@ -502,7 +502,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
   sc.onload=()=>{if(launched)return;if(loaderTimer)clearTimeout(loaderTimer);launched=true;msg.remove();try{launchGame()}catch(e){console.error('Fel när spelet startade:',e);showError(e)}};
   sc.onerror=next;document.head.appendChild(sc);
  }
- function showError(e){msg.style.display='block';msg.innerHTML='<div><h2>Något gick fel när lekparken startade</h2><p>'+String(e.message||e)+'</p></div>'}
+ function showError(e){msg.style.cssText='position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:24px;background:#302064;color:#fff8df;text-align:center;font: bold 18px system-ui;overflow:auto';msg.innerHTML='';const box=document.createElement('div');const h=document.createElement('h2');h.textContent='Något gick fel när lekparken startade';const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap;text-align:left;font:13px monospace;max-width:90vw';p.textContent=String(e&&e.stack||e);const b=document.createElement('button');b.textContent='Ladda om spelet';b.style.cssText='padding:14px 22px;border-radius:14px;border:0;background:#ffdf75;color:#302064;font-weight:bold';b.onclick=()=>location.reload();box.append(h,p,b);msg.appendChild(box);if(!msg.isConnected)document.body.appendChild(msg)}
  next();
 })();
 </script><script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline-stöd kunde inte aktiveras:',e)));}</script></body></html>
