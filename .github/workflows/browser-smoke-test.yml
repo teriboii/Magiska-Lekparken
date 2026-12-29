@@ -44,6 +44,15 @@ jobs:
             page.on('response', r => { if (r.url().includes('three.min.js')) diagnostics.push('three response: '+r.status()+' '+r.url()); });
             await page.goto('http://127.0.0.1:4173/Magiska-Lekparken-Chrome.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
             await page.waitForTimeout(35000);
+            // Exercise the real start flow and new settings, not just the loading screen.
+            if (await page.locator('#startBtn').count()) {
+              await page.locator('input[name="hero"][value="boy"]').check();
+              await page.locator('#startBtn').click();
+              await page.waitForTimeout(1800);
+              await page.locator('#volume').fill('30');
+              await page.locator('#viewToggle').click();
+              await page.waitForTimeout(300);
+            }
             const state = await page.evaluate(() => {
               const canvas = document.querySelector('#game canvas');
               const loading = document.querySelector('#loading-message');
@@ -53,7 +62,7 @@ jobs:
                 launchDebug: window.__launchDebug || '',
                 canvasExists: !!canvas,
                 canvasWidth: canvas?.width || 0,
-                canvasHeight: canvas?.height || 0,
+                canvasHeight: canvas?.height || 0,\n                startButtonVisible: !!document.querySelector('#startBtn') && getComputedStyle(document.querySelector('#start')).display !== 'none',\n                volumeValue: document.querySelector('#volumeValue')?.textContent || '',\n                viewButtonText: document.querySelector('#viewToggle')?.textContent || '',
                 loadingVisible: !!loading && getComputedStyle(loading).display !== 'none',
                 runtimeError: runtimeError?.innerText || '',
                 bodyText: document.body.innerText.slice(0, 500)
@@ -64,7 +73,7 @@ jobs:
             console.log(JSON.stringify({ state, pageErrors: errors, diagnostics }, null, 2));
             await browser.close();
             if (!state.canvasExists || state.canvasWidth < 100 || state.canvasHeight < 100) throw new Error('3D canvas did not initialize.');
-            if (state.loadingVisible) throw new Error('Game stayed on the loading screen.');
+            if (state.loadingVisible) throw new Error('Game stayed on the loading screen.');\n            if (state.startButtonVisible) throw new Error('Start button did not launch the game.');\n            if (state.volumeValue !== '30%') throw new Error('Volume slider did not update.');\n            if (!state.viewButtonText.includes('Third person')) throw new Error('View toggle did not switch camera mode.');
             if (state.runtimeError) throw new Error('Runtime error overlay appeared: ' + state.runtimeError);
             if (errors.length) throw new Error('Uncaught browser errors: ' + errors.join('\n'));
           })().catch(e => { console.error(e); process.exit(1); });
