@@ -1,11 +1,40 @@
-name: Test APK workflow
-
+name: Build Magiska Lekparken APK
 'on':
   workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Test
-        run: echo "Workflow fungerar"
+      - name: Hämta projektet
+        uses: actions/checkout@v4
+
+      - name: Installera Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installera Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Installera Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Bygg APK
+        run: gradle assembleDebug
+
+      - name: Spara APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Magiska-Lekparken-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
