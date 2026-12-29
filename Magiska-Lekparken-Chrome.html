@@ -26,9 +26,9 @@ function makeGroundMap(kind){
  const c=document.createElement('canvas');c.width=2048;c.height=2048;const x=c.getContext('2d');
  if(kind==='grass'){
   x.fillStyle='#477f58';x.fillRect(0,0,c.width,c.height);
-  for(let i=0;i<14500;i++){const px=Math.random()*2048,py=Math.random()*2048,r=2+Math.random()*18;const colors=['#5e9862','#3f754e','#78a76a','#315f49','#89b66d','#537f55'];x.globalAlpha=.12+Math.random()*.32;x.fillStyle=colors[i%colors.length];x.beginPath();x.ellipse(px,py,r,r*(.35+Math.random()*.7),Math.random()*3,0,Math.PI*2);x.fill();}
+  for(let i=0;i<3500;i++){const px=Math.random()*2048,py=Math.random()*2048,r=2+Math.random()*18;const colors=['#5e9862','#3f754e','#78a76a','#315f49','#89b66d','#537f55'];x.globalAlpha=.12+Math.random()*.32;x.fillStyle=colors[i%colors.length];x.beginPath();x.ellipse(px,py,r,r*(.35+Math.random()*.7),Math.random()*3,0,Math.PI*2);x.fill();}
   // Delicate tiny grass strokes visible at close range.
-  for(let i=0;i<12500;i++){const px=Math.random()*2048,py=Math.random()*2048;x.globalAlpha=.15+Math.random()*.3;x.strokeStyle=i%3?'#a6c77c':'#284e3d';x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*8,py-2-Math.random()*12);x.stroke();}
+  for(let i=0;i<2500;i++){const px=Math.random()*2048,py=Math.random()*2048;x.globalAlpha=.15+Math.random()*.3;x.strokeStyle=i%3?'#a6c77c':'#284e3d';x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*8,py-2-Math.random()*12);x.stroke();}
  }else{
   x.fillStyle='#dcae83';x.fillRect(0,0,2048,2048);
   for(let row=0;row<32;row++)for(let col=0;col<16;col++){
