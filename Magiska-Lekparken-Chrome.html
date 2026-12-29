@@ -14,6 +14,8 @@
 <script>
 function launchGame(){
 const $=id=>document.getElementById(id);
+// Register the start action immediately so a later setup issue cannot leave the button inert.
+const earlyStartButton=$('startBtn');if(earlyStartButton){earlyStartButton.disabled=false;earlyStartButton.style.pointerEvents='auto';earlyStartButton.addEventListener('click',()=>{const overlay=$('start');if(overlay)overlay.style.display='none';try{if(typeof begin==='function')begin();}catch(e){const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:10% 6%;z-index:100000;background:#302064;color:white;padding:22px;border:3px solid #ffdf75;border-radius:20px;font:16px system-ui;overflow:auto';panel.textContent='Startfel: '+String(e&&e.stack||e);document.body.appendChild(panel)}},{capture:true});}
 let scene,camera,renderer,clock, soundOn=true,stars=0,coins=0,activePlace=null,lookPointer=null,dragging=false,lastX=0,lastY=0,yaw=0,pitch=0,started=false,rideState=null,dayNightStart=0,parentsArrived=false,homeSequence=false,homeSequenceAt=0,nightStars=[],parentFigures=[],ambientLight,sunLight,moonLight,sunBall,moonBall;
 let audioCtx=null,ambientNodes=[],ambientTimer=null,castleController=null,castleFloor=0,castleReturn=null;
 const keys={forward:false,back:false,left:false,right:false};let jumpVelocity=0,jumpHeight=0,jumpPressed=false;
