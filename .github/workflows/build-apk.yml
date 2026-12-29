@@ -1,3 +1,4 @@
+yaml
 name: Build Magiska Lekparken APK
 
 on:
@@ -17,6 +18,13 @@ jobs:
       - name: Hämta projektet
         uses: actions/checkout@v4
 
+      - name: Kontrollera projektstrukturen
+        run: |
+          echo "Filer i repositoryt:"
+          ls -la
+          echo "Android-filer:"
+          find . -maxdepth 3 \( -name "gradlew" -o -name "settings.gradle" -o -name "package.json" -o -name "capacitor.config.*" \) -print
+
       - name: Installera Java
         uses: actions/setup-java@v4
         with:
@@ -26,22 +34,27 @@ jobs:
       - name: Installera Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Installera Capacitor och byggverktyg
-        run: |
-          npm install -g @capacitor/cli @capacitor/android
-          npm install
-
       - name: Bygg Android-appen
         run: |
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          elif [ -f "./android/gradlew" ]; then
+            cd android
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            echo "FEL: Hittade ingen Gradle-wrapper. Android-projektets struktur måste kontrolleras."
+            exit 1
+          fi
 
       - name: Spara APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Magiska-Lekparken-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 ```
