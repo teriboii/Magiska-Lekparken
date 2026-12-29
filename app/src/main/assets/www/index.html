@@ -485,7 +485,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 }
 // Load Three.js with a fallback CDN. A failed CDN must not leave the player staring at a blank turquoise screen.
 (function loadThree(){
- const sources=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
+ const sources=['./vendor/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
  let i=0;
  function next(){
   if(i>=sources.length){
