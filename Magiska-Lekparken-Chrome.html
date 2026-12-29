@@ -478,19 +478,24 @@ document.addEventListener('touchmove',e=>{if(!dragging||!started||activePlace||!
 document.addEventListener('touchend',()=>{dragging=false;document.querySelectorAll('[data-move]').forEach(stopMoveButton);},{passive:true,capture:true});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});animate();
 }
-// Load Three.js with a fallback CDN. A failed CDN must not leave the player staring at a blank turquoise screen.
+// Load Three.js with a fallback CDN. // Visa laddningsstatus direkt och byt CDN om en anslutning fastnar.
 (function loadThree(){
  const sources=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
- let i=0;
+ let i=0, launched=false, loaderTimer=null;
+ const msg=document.createElement('div');msg.id='loading-message';msg.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#302064;color:#fff8df;text-align:center;font: bold 20px system-ui';
+ msg.innerHTML='<div><div style="font-size:64px">✨</div><h2>Magiska Lekparken vaknar…</h2><p>Hämtar den magiska 3D-världen.</p></div>';document.body.appendChild(msg);
  function next(){
+  if(launched)return;
+  if(loaderTimer)clearTimeout(loaderTimer);
   if(i>=sources.length){
-   const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#302064;color:#fff8df;text-align:center;font: bold 20px system-ui';
-   msg.innerHTML='<div><div style="font-size:64px">🌈</div><h2>Magiska Lekparken laddas inte</h2><p>3D-motorn kunde inte hämtas. Kontrollera internetanslutningen och öppna HTML-filen i Chrome eller Edge, inte i en inbyggd förhandsvisning.</p><button onclick="location.reload()" style="padding:14px 22px;border-radius:14px;border:0;background:#ffdf75;color:#302064;font-weight:bold">Försök igen</button></div>';
-   document.body.appendChild(msg);return;
+   msg.innerHTML='<div><div style="font-size:64px">🌈</div><h2>Magiska Lekparken laddas inte</h2><p>3D-motorn kunde inte hämtas. Kontrollera internetanslutningen och försök igen.</p><button onclick="location.reload()" style="padding:14px 22px;border-radius:14px;border:0;background:#ffdf75;color:#302064;font-weight:bold">Försök igen</button></div>';return;
   }
-  const sc=document.createElement('script');sc.src=sources[i++];sc.onload=()=>{try{launchGame()}catch(e){console.error('Fel när spelet startade:',e);showError(e)}};sc.onerror=next;document.head.appendChild(sc);
+  const sc=document.createElement('script');sc.src=sources[i++];
+  loaderTimer=setTimeout(()=>{sc.remove();next()},7000);
+  sc.onload=()=>{if(launched)return;if(loaderTimer)clearTimeout(loaderTimer);launched=true;msg.remove();try{launchGame()}catch(e){console.error('Fel när spelet startade:',e);showError(e)}};
+  sc.onerror=next;document.head.appendChild(sc);
  }
- function showError(e){const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:99;background:#302064;color:#fff8df;padding:28px;font:18px system-ui';msg.innerHTML='<h2>Något gick fel när lekparken startade</h2><p>'+String(e.message||e)+'</p><p>Öppna utvecklarkonsolen för mer information.</p>';document.body.appendChild(msg)}
+ function showError(e){msg.style.display='block';msg.innerHTML='<div><h2>Något gick fel när lekparken startade</h2><p>'+String(e.message||e)+'</p></div>'}
  next();
 })();
 </script><script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline-stöd kunde inte aktiveras:',e)));}</script></body></html>
