@@ -37,9 +37,13 @@ jobs:
             const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'] });
             const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
             const errors = [];
+            const diagnostics = [];
             page.on('pageerror', e => errors.push(e.stack || e.message));
+            page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') diagnostics.push('console '+m.type()+': '+m.text()); });
+            page.on('requestfailed', r => diagnostics.push('request failed: '+r.url()+' :: '+r.failure()?.errorText));
+            page.on('response', r => { if (r.url().includes('three.min.js')) diagnostics.push('three response: '+r.status()+' '+r.url()); });
             await page.goto('http://127.0.0.1:4173/Magiska-Lekparken-Chrome.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
-            await page.waitForTimeout(10000);
+            await page.waitForTimeout(35000);
             const state = await page.evaluate(() => {
               const canvas = document.querySelector('#game canvas');
               const loading = document.querySelector('#loading-message');
@@ -55,8 +59,8 @@ jobs:
               };
             });
             await page.screenshot({ path: 'artifacts/magiska-lekparken.png', fullPage: false });
-            require('fs').writeFileSync('artifacts/browser-test-report.json', JSON.stringify({ state, pageErrors: errors }, null, 2));
-            console.log(JSON.stringify({ state, pageErrors: errors }, null, 2));
+            require('fs').writeFileSync('artifacts/browser-test-report.json', JSON.stringify({ state, pageErrors: errors, diagnostics }, null, 2));
+            console.log(JSON.stringify({ state, pageErrors: errors, diagnostics }, null, 2));
             await browser.close();
             if (!state.canvasExists || state.canvasWidth < 100 || state.canvasHeight < 100) throw new Error('3D canvas did not initialize.');
             if (state.loadingVisible) throw new Error('Game stayed on the loading screen.');
