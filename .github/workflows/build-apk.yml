@@ -1,0 +1,48 @@
+```yaml
+name: Build Magiska Lekparken APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hämta projektet
+        uses: actions/checkout@v4
+
+      - name: Installera Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installera Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Installera Capacitor och byggverktyg
+        run: |
+          npm install -g @capacitor/cli @capacitor/android
+          npm install
+
+      - name: Bygg Android-appen
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Spara APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Magiska-Lekparken-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+```
