@@ -49,7 +49,7 @@ jobs:
               await page.locator('input[name="hero"][value="boy"]').check();
               await page.locator('#startBtn').click();
               await page.waitForTimeout(1800);
-              await page.locator('#volume').fill('30');
+              await page.locator('#volume').evaluate(el => { el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); });
               await page.locator('#viewToggle').click();
               await page.waitForTimeout(300);
             }
