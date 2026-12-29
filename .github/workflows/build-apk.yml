@@ -1,60 +1,11 @@
-yaml
-name: Build Magiska Lekparken APK
+name: Test APK workflow
 
 'on':
   workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Hämta projektet
-        uses: actions/checkout@v4
-
-      - name: Kontrollera projektstrukturen
-        run: |
-          echo "Filer i repositoryt:"
-          ls -la
-          echo "Android-filer:"
-          find . -maxdepth 3 \( -name "gradlew" -o -name "settings.gradle" -o -name "package.json" -o -name "capacitor.config.*" \) -print
-
-      - name: Installera Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Installera Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Bygg Android-appen
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
-          elif [ -f "./android/gradlew" ]; then
-            cd android
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
-          else
-            echo "FEL: Hittade ingen Gradle-wrapper."
-            exit 1
-          fi
-
-      - name: Spara APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Magiska-Lekparken-APK
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-```
+      - name: Test
+        run: echo "Workflow fungerar"
