@@ -76,7 +76,10 @@ jobs:
             console.log(JSON.stringify({ state, pageErrors: errors, diagnostics }, null, 2));
             await browser.close();
             if (!state.canvasExists || state.canvasWidth < 100 || state.canvasHeight < 100) throw new Error('3D canvas did not initialize.');
-            if (state.loadingVisible) throw new Error('Game stayed on the loading screen.');\n            if (state.startButtonVisible) throw new Error('Start button did not launch the game.');\n            if (state.volumeValue !== '30%') throw new Error('Volume slider did not update.');\n            if (!state.viewButtonText.includes('Third person')) throw new Error('View toggle did not switch camera mode.');
+            if (state.loadingVisible) throw new Error('Game stayed on the loading screen.');
+            if (state.startButtonVisible) throw new Error('Start button did not launch the game.');
+            if (state.volumeValue !== '30%') throw new Error('Volume slider did not update.');
+            if (!state.viewButtonText.includes('Third person')) throw new Error('View toggle did not switch camera mode.');
             if (state.runtimeError) throw new Error('Runtime error overlay appeared: ' + state.runtimeError);
             if (errors.length) throw new Error('Uncaught browser errors: ' + errors.join('\n'));
           })().catch(e => { console.error(e); process.exit(1); });
