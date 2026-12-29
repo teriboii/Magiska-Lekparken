@@ -1,7 +1,7 @@
 yaml
 name: Build Magiska Lekparken APK
 
-on:
+'on':
   workflow_dispatch:
   push:
     branches:
@@ -44,7 +44,7 @@ jobs:
             chmod +x ./gradlew
             ./gradlew assembleDebug
           else
-            echo "FEL: Hittade ingen Gradle-wrapper. Android-projektets struktur måste kontrolleras."
+            echo "FEL: Hittade ingen Gradle-wrapper."
             exit 1
           fi
 
