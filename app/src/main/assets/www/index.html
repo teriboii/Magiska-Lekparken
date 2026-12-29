@@ -495,7 +495,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
   }
   const sc=document.createElement('script');sc.src=sources[i++];sc.onload=()=>{try{launchGame()}catch(e){console.error('Fel när spelet startade:',e);showError(e)}};sc.onerror=next;document.head.appendChild(sc);
  }
- function showError(e){const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:99;background:#302064;color:#fff8df;padding:28px;font:18px system-ui';msg.innerHTML='<h2>Något gick fel när lekparken startade</h2><p>'+String(e.message||e)+'</p><p>Öppna utvecklarkonsolen för mer information.</p>';document.body.appendChild(msg)}
+ function showError(e){const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:999999;background:#302064;color:#fff8df;padding:28px;font:18px system-ui;overflow:auto';const h=document.createElement('h2');h.textContent='Något gick fel när lekparken startade';const p=document.createElement('pre');p.style.cssText='white-space:pre-wrap;font:13px monospace';p.textContent=String(e&&e.stack||e);msg.append(h,p);document.body.appendChild(msg)}
  next();
 })();
 </script><script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline-stöd kunde inte aktiveras:',e)));}</script></body></html>
