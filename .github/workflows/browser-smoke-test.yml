@@ -62,7 +62,8 @@ jobs:
                 launchDebug: window.__launchDebug || '',
                 canvasExists: !!canvas,
                 canvasWidth: canvas?.width || 0,
-                canvasHeight: canvas?.height || 0,\n                startButtonVisible: !!document.querySelector('#startBtn') && getComputedStyle(document.querySelector('#start')).display !== 'none',\n                volumeValue: document.querySelector('#volumeValue')?.textContent || '',\n                viewButtonText: document.querySelector('#viewToggle')?.textContent || '',
+                canvasHeight: canvas?.height || 0,
+                startButtonVisible: !!document.querySelector('#startBtn') && getComputedStyle(document.querySelector('#start')).display !== 'none',\n                volumeValue: document.querySelector('#volumeValue')?.textContent || '',\n                viewButtonText: document.querySelector('#viewToggle')?.textContent || '',
                 loadingVisible: !!loading && getComputedStyle(loading).display !== 'none',
                 runtimeError: runtimeError?.innerText || '',
                 bodyText: document.body.innerText.slice(0, 500)
