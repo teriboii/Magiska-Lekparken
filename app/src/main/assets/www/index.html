@@ -482,6 +482,7 @@ document.addEventListener('touchmove',e=>{if(!dragging||!started||activePlace||!
 document.addEventListener('touchend',()=>{dragging=false;document.querySelectorAll('[data-move]').forEach(stopMoveButton);},{passive:true,capture:true});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});animate();
 }
+}
 // Load Three.js with a fallback CDN. A failed CDN must not leave the player staring at a blank turquoise screen.
 (function loadThree(){
  const sources=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
