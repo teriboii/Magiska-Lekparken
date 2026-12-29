@@ -21,6 +21,7 @@ const keys={forward:false,back:false,left:false,right:false};let jumpVelocity=0,
 const places=[];const colliders=[];const animations=[];const treasures=[];const friends=[];
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const materials={grass:mat('#62ca82'),darkGrass:mat('#40a96f'),path:mat('#f2d19a'),pathEdge:mat('#d7a968'),wood:mat('#9a603d'),woodLight:mat('#d49a5e'),pink:mat('#ff85bb'),purple:mat('#8963df'),yellow:mat('#ffdc61'),blue:mat('#5cc9ed'),white:mat('#fff5d8'),green:mat('#319a62'),red:mat('#ff6868'),metal:mat('#6c77a8'),cloud:mat('#f7fbff'),orange:mat('#ff9a4c')};
+window.__launchDebug='entered texture setup';
 // High-detail procedural ground materials: crisp 2K textures with fine 4K-style surface detail.
 function makeGroundMap(kind){
  const c=document.createElement('canvas');c.width=2048;c.height=2048;const x=c.getContext('2d');
@@ -39,7 +40,9 @@ function makeGroundMap(kind){
  }
  x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;return t;
 }
+window.__launchDebug='generating textures';
 const grassMap=makeGroundMap('grass'),pathMap=makeGroundMap('path');
+window.__launchDebug='textures complete';
 materials.grass.map=grassMap;materials.grass.color.set('#ffffff');materials.grass.roughness=1;materials.grass.needsUpdate=true;
 materials.path.map=pathMap;materials.path.color.set('#ffffff');materials.path.roughness=.92;materials.path.needsUpdate=true;
 materials.pathEdge.color.set('#b98a64');
