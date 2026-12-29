@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#24185e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-192.png"><meta name="description" content="Utforska Magiska Lekparken i första person!"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><title>Magiska Lekparken – 3D-äventyr</title>
+<style>
+:root{color-scheme:dark;--cream:#fff8df;--purple:#302064;--gold:#ffdf75}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8ddcff;font-family:'Trebuchet MS',system-ui,sans-serif;color:var(--cream)}button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}#game{position:fixed;inset:0;z-index:0}canvas{display:block;width:100%;height:100%;touch-action:none}.hud{position:fixed;inset:0;z-index:10;pointer-events:none}.topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.brand,.counter,.help,.nearby{background:#24185edb;border:2px solid #ffffff70;box-shadow:0 4px 14px #20104a30;border-radius:17px;padding:9px 13px;font-weight:900;text-shadow:0 1px 2px #24185e}.brand{font-size:clamp(1rem,3vw,1.45rem)}.brand span{color:var(--gold)}.counter{white-space:nowrap}.help{position:absolute;top:68px;left:12px;max-width:min(360px,70vw);font-size:.84rem;line-height:1.35}.nearby{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);font-size:clamp(.95rem,2.7vw,1.2rem);text-align:center;max-width:90%;display:none}.nearby.show{display:block}.crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#fff8df;text-shadow:0 2px 4px #000}.mobile-controls{position:absolute;z-index:30;left:14px;bottom:15px;display:grid;grid-template-columns:repeat(3,53px);grid-template-rows:repeat(3,48px);gap:4px;pointer-events:auto;touch-action:none}.mobile-controls button,.interact{background:#fff8dfed;color:#302064;border-radius:15px;font-size:1.3rem;font-weight:1000;box-shadow:0 4px 0 #c9b5ed;user-select:none;-webkit-user-select:none;touch-action:none}.mobile-controls button:active,.interact:active{transform:translateY(2px);box-shadow:0 2px 0 #c9b5ed}.mobile-controls .up{grid-column:2;grid-row:1}.mobile-controls .left{grid-column:1;grid-row:2}.mobile-controls .down{grid-column:2;grid-row:2}.mobile-controls .right{grid-column:3;grid-row:2}.interact{z-index:30;position:absolute;right:15px;bottom:24px;padding:14px 18px;font-size:1rem;pointer-events:auto;display:none;background:linear-gradient(110deg,#ffe98e,#ffc4df)}.interact.show{display:block}.sound{position:absolute;right:12px;top:66px;pointer-events:auto;background:#ffffff25;color:white;border:2px solid #ffffff70;border-radius:14px;padding:8px 12px;font-size:1.1rem}.hint-bottom{position:absolute;right:14px;bottom:12px;font-size:.75rem;text-shadow:0 2px 4px #24185e;opacity:.9}.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:#140b40b8;z-index:5}.modal.open{display:flex}.box{width:min(520px,100%);max-height:88vh;overflow:auto;background:#fff8df;color:#302064;border-radius:28px;padding:25px;text-align:center;box-shadow:0 18px 60px #0005}.box .emoji{font-size:4rem}.box h2{margin:4px 0 10px;font-size:clamp(1.5rem,5vw,2.2rem)}.box p{font-size:1.08rem;line-height:1.5}.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:14px 0}.actions button,.primary{background:#5135a6;color:#fff;border-radius:15px;padding:13px 16px;font-weight:900;min-height:48px}.actions button:disabled{background:#9a8ac2}.primary{background:linear-gradient(100deg,#ffe98e,#ffc4df);color:#302064}.start{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#5b48b8aa,#24185eee),radial-gradient(ellipse at 50% 20%,#c5f6ff,#68cba2)}.start-card{width:min(560px,100%);padding:clamp(22px,5vw,40px);border:3px solid #ffffff9c;border-radius:30px;text-align:center;background:#302064eF;box-shadow:0 20px 70px #100a3d70}.start-card .big{font-size:clamp(4rem,14vw,7rem)}.start-card h1{font-size:clamp(2rem,7vw,3rem);margin:8px 0;color:#ffdf75}.start-card p{line-height:1.5;font-size:1.08rem}.start-card button{margin-top:10px;padding:16px 25px;border-radius:18px;background:linear-gradient(100deg,#ffe98e,#ffc4df);color:#302064;font-weight:1000;font-size:1.12rem}.tiny{font-size:.78rem!important;opacity:.82}@media(min-width:850px){.mobile-controls{opacity:.72}.hint-bottom{font-size:.85rem}}@media(max-height:500px){.mobile-controls{transform:scale(.8);transform-origin:bottom left;bottom:5px}.interact{bottom:12px}.nearby{bottom:16%}.help{top:62px}}
+</style>
+
+</head>
+<body tabindex="0"><div id="game"></div>
+<div class="hud"><div class="topbar"><div class="brand">✨ Magiska <span>Lekparken</span></div><div class="counter">🌟 <span id="stars">0</span></div></div><div class="help" id="help">Utforska med knapparna. Titta mot en attraktion och gå nära den!</div><button class="sound" id="sound" aria-label="Ljud på eller av">🔊</button><div class="crosshair">＋</div><div class="nearby" id="nearby"></div><div class="mobile-controls" aria-label="Rörelsekontroller"><button class="up" data-move="forward" aria-label="Framåt">▲</button><button class="left" data-move="left" aria-label="Vänster">◀</button><button class="down" data-move="back" aria-label="Bakåt">▼</button><button class="right" data-move="right" aria-label="Höger">▶</button></div><button class="interact" id="interact">✨ Lek här!</button><div class="hint-bottom" id="hint">Dra på skärmen för att titta runt</div></div>
+<div class="start" id="start"><div class="start-card"><div class="big">🏰🌈🛝</div><h1>Magiska Lekparken</h1><p>Välkommen, lilla äventyrare! Nu får du gå runt i en riktig 3D-lekpark och upptäcka vad som gömmer sig bakom träden.</p><p><b>Gå:</b> håll inne de stora pilarna.<br><b>Titta:</b> dra fingret över spelvärlden.<br><b>Lek:</b> gå nära en attraktion och tryck direkt på den!</p><button id="startBtn">Börja äventyret ✨</button><p class="tiny">3D-världen laddas via internet första gången. På dator kan du även använda WASD eller piltangenter.</p></div></div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<script>
+function launchGame(){
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,clock, soundOn=true,stars=0,activePlace=null,lookPointer=null,dragging=false,lastX=0,lastY=0,yaw=0,pitch=0,started=false,rideState=null,dayNightStart=0,parentsArrived=false,nightStars=[],parentFigures=[],ambientLight,sunLight,moonLight,sunBall,moonBall;
+let audioCtx=null,ambientNodes=[],ambientTimer=null,castleController=null,castleFloor=0,castleReturn=null;
+const keys={forward:false,back:false,left:false,right:false};
+const places=[];const colliders=[];const animations=[];const treasures=[];const friends=[];
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const materials={grass:mat('#62ca82'),darkGrass:mat('#40a96f'),path:mat('#f2d19a'),pathEdge:mat('#d7a968'),wood:mat('#9a603d'),woodLight:mat('#d49a5e'),pink:mat('#ff85bb'),purple:mat('#8963df'),yellow:mat('#ffdc61'),blue:mat('#5cc9ed'),white:mat('#fff5d8'),green:mat('#319a62'),red:mat('#ff6868'),metal:mat('#6c77a8'),cloud:mat('#f7fbff'),orange:mat('#ff9a4c')};
+// High-detail procedural ground materials: crisp 2K textures with fine 4K-style surface detail.
+function makeGroundMap(kind){
+ const c=document.createElement('canvas');c.width=2048;c.height=2048;const x=c.getContext('2d');
+ if(kind==='grass'){
+  x.fillStyle='#477f58';x.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<14500;i++){const px=Math.random()*2048,py=Math.random()*2048,r=2+Math.random()*18;const colors=['#5e9862','#3f754e','#78a76a','#315f49','#89b66d','#537f55'];x.globalAlpha=.12+Math.random()*.32;x.fillStyle=colors[i%colors.length];x.beginPath();x.ellipse(px,py,r,r*(.35+Math.random()*.7),Math.random()*3,0,Math.PI*2);x.fill();}
+  // Delicate tiny grass strokes visible at close range.
+  for(let i=0;i<12500;i++){const px=Math.random()*2048,py=Math.random()*2048;x.globalAlpha=.15+Math.random()*.3;x.strokeStyle=i%3?'#a6c77c':'#284e3d';x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*8,py-2-Math.random()*12);x.stroke();}
+ }else{
+  x.fillStyle='#dcae83';x.fillRect(0,0,2048,2048);
+  for(let row=0;row<32;row++)for(let col=0;col<16;col++){
+   const px=col*128+(row%2)*64,py=row*64;const palette=['#e9c39b','#d7a27b','#efcda3','#c99170','#e3b58a'];x.fillStyle=palette[(row*7+col*3)%palette.length];x.globalAlpha=.5;x.fillRect(px+3,py+3,120,56);
+   x.globalAlpha=.26;x.strokeStyle='#9f725f';x.lineWidth=3;x.strokeRect(px+3,py+3,120,56);
+  }
+  for(let i=0;i<4500;i++){x.globalAlpha=Math.random()*.28;x.fillStyle=i%2?'#fff0ce':'#986b55';x.beginPath();x.arc(Math.random()*2048,Math.random()*2048,1+Math.random()*4,0,Math.PI*2);x.fill();}
+ }
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;return t;
+}
+const grassMap=makeGroundMap('grass'),pathMap=makeGroundMap('path');
+materials.grass.map=grassMap;materials.grass.color.set('#ffffff');materials.grass.roughness=1;materials.grass.needsUpdate=true;
+materials.path.map=pathMap;materials.path.color.set('#ffffff');materials.path.roughness=.92;materials.path.needsUpdate=true;
+materials.pathEdge.color.set('#b98a64');
+function mesh(geo,material,x,y,z,group=scene){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+function box(w,h,d,material,x,y,z,g=scene){return mesh(new THREE.BoxGeometry(w,h,d),material,x,y,z,g)}
+function cylinder(rt,rb,h,material,x,y,z,segments=16,g=scene){return mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material,x,y,z,g)}
+function sphere(r,material,x,y,z,g=scene){return mesh(new THREE.SphereGeometry(r,16,12),material,x,y,z,g)}
+function addTree(x,z,scale=1){
+ // Layered, jewel-toned tree crowns rather than single round blobs.
+ const trunk=cylinder(.15*scale,.24*scale,1.55*scale,materials.wood,x,.76*scale,z,10);trunk.rotation.z=Math.sin(x+z)*.055;
+ sphere(.72*scale,mat('#277c58'),x,1.62*scale,z);
+ sphere(.58*scale,mat('#359b68'),x-.34*scale,1.88*scale,z+.03*scale);
+ sphere(.6*scale,mat('#48b875'),x+.34*scale,1.9*scale,z-.08*scale);
+ sphere(.47*scale,mat('#78d88a'),x,2.18*scale,z-.08*scale);
+ sphere(.32*scale,mat('#a3e68b'),x-.2*scale,2.15*scale,z+.34*scale);
+ // A few tiny blossoms catch the light in the canopy.
+ for(let i=0;i<3;i++){const a=i*2.1+x; sphere(.065*scale,[materials.pink,materials.yellow,materials.white][i],x+Math.cos(a)*.56*scale,1.86*scale+Math.sin(a)*.25*scale,z+Math.sin(a)*.42*scale)}
+}
+function pathSegment(x,z,w,d,rot=0){const p=box(w,.06,d,materials.path,x,.035,z);p.rotation.y=rot;const edge=box(w+.18,.05,d+.18,materials.pathEdge,x,.005,z);edge.rotation.y=rot;scene.remove(p);scene.remove(edge);scene.add(edge);scene.add(p)}
+function label(text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#302064';ctx.beginPath();ctx.roundRect(8,8,496,112,28);ctx.fill();ctx.strokeStyle='#fff8df';ctx.lineWidth=7;ctx.stroke();ctx.fillStyle='#fff8df';ctx.font='bold 38px Trebuchet MS, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,66);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.position.set(x,y,z);sprite.scale.set(4.5,1.12,1);scene.add(sprite)}
+function createSwing(g){const wood=materials.wood;for(const x of [-.9,.9]){const post=box(.15,2.5,.15,wood,x,1.25,0,g);post.rotation.z=x<0?-.08:.08;box(.2,.15,.22,materials.yellow,x,2.48,0,g)}box(2.25,.18,.22,materials.woodLight,0,2.45,0,g);for(const x of [-.48,.48]){const pivot=new THREE.Group();pivot.position.set(x,2.35,0);g.add(pivot);for(const z of [-.22,.22])cylinder(.025,.025,1.15,materials.metal,0,-.55,z,8,pivot);box(.72,.14,.58,materials.pink,0,-1.12,0,pivot);box(.78,.08,.64,materials.purple,0,-1.2,0,pivot);animations.push(t=>{pivot.rotation.x=Math.sin(t*2.1+x*2)*.34});g.userData.swingPivots=g.userData.swingPivots||[];g.userData.swingPivots.push(pivot)}}
+function createSlide(g){
+ // A much taller, longer enchanted slide with a spiral crystal ladder and glowing rails.
+ const gold=mat('#ffd76b'),railGlow=new THREE.MeshStandardMaterial({color:'#8ff5ff',emissive:'#39dfff',emissiveIntensity:1.15,roughness:.22});
+ box(1.75,.28,1.3,materials.yellow,0,3.55,-2.05,g);box(1.9,.18,1.38,mat('#c77cff'),0,3.38,-2.05,g);
+ // Tall tower and platform.
+ for(const x of [-.72,.72]){cylinder(.09,.12,3.15,materials.purple,x,1.8,-2.1,10,g);cylinder(.045,.05,3.25,gold,x,1.8,-2.1,8,g);}
+ box(1.8,.18,1.25,mat('#b38cff'),0,3.18,-2.08,g);box(1.55,.1,1.02,materials.pink,0,3.3,-2.08,g);
+ // Long curving chute, built from connected glossy segments.
+ const chuteMats=[mat('#ff82c8'),mat('#ff9cde'),mat('#a98bff'),mat('#71eaff'),mat('#ff82c8')];
+ const segs=13;for(let i=0;i<segs;i++){const k=i/(segs-1),x=.1+Math.sin(k*Math.PI*.85)*.65,z=-1.5+k*5.8,y=2.95-k*2.35;const seg=box(.92,.13,.54,chuteMats[i%chuteMats.length],x,y,z,g);seg.rotation.x=-.35-k*.12;seg.rotation.y=Math.sin(k*Math.PI*.85)*.18;for(const side of [-1,1]){const r=box(.12,.27,.56,side<0?railGlow:gold,x+side*.49,y+.12,z,g);r.rotation.x=seg.rotation.x;r.rotation.y=seg.rotation.y;}}
+ // Crystal-lit ladder climbing to the platform.
+ for(let i=0;i<10;i++){const y=.28+i*.29,z=-1.45-i*.12;box(.78,.09,.16,mat(i%2?'#c6a9ff':'#fff0a8'),-.88,y,z,g);for(const x of [-1.25,-.51])cylinder(.035,.035,.28,railGlow,x,y+.12,z,8,g);}
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const gem=mesh(new THREE.OctahedronGeometry(.12),mat(i%2?'#70edff':'#ffb7ef'),Math.cos(a)*1.02,2.2+Math.sin(a)*.75,-2.1,g);gem.material.emissive=new THREE.Color(i%2?'#46dfff':'#ff67c9');gem.material.emissiveIntensity=1.2;}
+ const star=mesh(new THREE.OctahedronGeometry(.3),mat('#fff1a1'),0,4.0,-2.08,g);star.material.emissive=new THREE.Color('#ffe36b');star.material.emissiveIntensity=1.8;
+ const rider=new THREE.Group();g.add(rider);sphere(.19,materials.blue,0,0,0,rider);sphere(.13,materials.yellow,0,.22,.02,rider);sphere(.055,materials.white,.07,.25,.12,rider);rider.visible=false;let rideStart=-10;g.userData.ride=()=>{rideStart=clock.elapsedTime;rider.visible=true};animations.push(t=>{star.rotation.y=t*1.1;star.position.y=4+Math.sin(t*2)*.12;if(t-rideStart<2.8){const k=Math.max(0,(t-rideStart)/2.8);rider.position.set(.1+Math.sin(k*Math.PI*.85)*.65,3.1-k*2.3,-1.45+k*5.8);rider.rotation.x=-.35-k*.18}else rider.visible=false});
+ const glow=new THREE.PointLight('#79eaff',1.2,7);glow.position.set(0,2,-1);g.add(glow);
+}
+function createCarousel(g){cylinder(1.1,1.1,.22,materials.pink,0,.35,0,32,g);const spinning=new THREE.Group();g.add(spinning);cylinder(.12,.12,2.1,materials.yellow,0,1.35,0,16,spinning);cylinder(.95,.95,.12,materials.purple,0,2.25,0,32,spinning);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const x=Math.cos(a)*.67,z=Math.sin(a)*.67;cylinder(.06,.06,1.55,materials.yellow,x,1.4,z,8,spinning);const animal=sphere(.28,[materials.white,materials.blue,materials.orange,materials.pink,materials.green][i],x,.85,z,spinning);sphere(.12,materials.white,x+.15,.94,z-.07,spinning);sphere(.04,materials.wood,x+.2,.96,z-.12,spinning)}animations.push(t=>{spinning.rotation.y=t*.5})}
+function createTrampoline(g){cylinder(1.1,1.1,.22,materials.purple,0,.45,0,32,g);const matTop=cylinder(.94,.94,.06,materials.blue,0,.58,0,32,g);animations.push(t=>{matTop.position.y=.58+Math.max(0,Math.sin(t*3))*.16;matTop.scale.y=1-Math.max(0,Math.sin(t*3))*.18});for(let i=0;i<8;i++){const a=i*Math.PI/4;cylinder(.05,.07,.45,materials.metal,Math.cos(a)*.7,.2,Math.sin(a)*.7,8,g)}}
+function createCastle(g){
+ // Grand enchanted palace: openable double doors, a candy-filled great hall and a storybook bedroom upstairs.
+ const stone=mat('#8c78d8'), stoneLight=mat('#c8b3ff'), gold=mat('#ffda72');
+ const warm=new THREE.MeshStandardMaterial({color:'#fff0b8',emissive:'#ff9c43',emissiveIntensity:1.9,roughness:.28});
+ const jewel=new THREE.MeshStandardMaterial({color:'#a9f6ff',emissive:'#37cfff',emissiveIntensity:1.6,roughness:.22});
+ const floor=mat('#9e70bc'), wall=mat('#7653a7'), pink=mat('#ff9acb');
+ // Keep the central entrance open so the interior is visible when the doors swing outward.
+ box(2.15,3.8,3.1,stone,-2.53,2.05,0,g);box(2.15,3.8,3.1,stone,2.53,2.05,0,g);
+ box(2.5,.65,3.1,stone,0,3.62,0,g);box(7.2,.35,.3,stoneLight,0,3.95,1.52,g);
+ box(.25,3.8,3.1,stoneLight,-3.48,2.05,0,g);box(.25,3.8,3.1,stoneLight,3.48,2.05,0,g);box(6.9,3.8,.24,stone,0,2.05,-1.48,g);
+ // Jewel-like doorway frame and double hinged doors.
+ box(.18,2.8,.22,gold,-1.42,1.55,1.65,g);box(.18,2.8,.22,gold,1.42,1.55,1.65,g);box(3.0,.22,.24,gold,0,2.95,1.65,g);
+ const doors=[];
+ for(const side of [-1,1]){
+  const hinge=new THREE.Group();hinge.position.set(side*.04,.12,1.68);g.add(hinge);
+  const panel=box(.68,2.28,.16,mat(side<0?'#9b4a9b':'#7147a7'),side*.34,1.14,0,hinge);
+  box(.52,1.88,.055,mat('#d58ac8'),side*.34,1.17,.105,hinge);box(.09,1.98,.07,gold,side*.34,1.15,.15,hinge);
+  for(const yy of [.42,1.87])sphere(.07,gold,side*.48,yy,.18,hinge);
+  const handle=sphere(.07,mat('#fff2a1'),side*.52,1.12,.2,hinge);handle.material.emissive=new THREE.Color('#ffbf56');handle.material.emissiveIntensity=1.3;
+  doors.push({hinge,side});
+ }
+ // Glowing downstairs hall: patterned floor, warm lanterns, rainbow and treasure chests.
+ box(7.0,.16,5.0,floor,0,.12,-.45,g);
+ for(let i=0;i<7;i++){box(6.6,.035,.04,mat(i%2?'#ffcb7a':'#e5b4ff'),0,.22,-2.15+i*.55,g)}
+ // Side pillars and wall sconces.
+ for(const x of [-3.35,3.35]){box(.28,3.1,.28,stoneLight,x,1.72,-.25,g);for(const y of [1.0,2.15]){box(.3,.42,.18,warm,x,y,.1,g);const l=new THREE.PointLight('#ffad62',.75,5);l.position.set(x,y,.4);g.add(l)}}
+ // Rainbow arch across the back wall.
+ const rainbowColors=['#ff637f','#ffb45c','#ffe77a','#78e8a4','#67d9ff','#9b8cff','#ff9be7'];
+ for(let i=0;i<rainbowColors.length;i++){const radius=1.38-i*.105;const pts=[];for(let j=0;j<=32;j++){const a=Math.PI*j/32;pts.push(new THREE.Vector3(Math.cos(a)*radius,1.65+Math.sin(a)*radius,-1.31));}const curve=new THREE.CatmullRomCurve3(pts);mesh(new THREE.TubeGeometry(curve,48,.045,7,false),new THREE.MeshStandardMaterial({color:rainbowColors[i],emissive:rainbowColors[i],emissiveIntensity:.42}),0,0,0,g)}
+ const rainbowGlow=new THREE.PointLight('#ff8cde',1.25,8);rainbowGlow.position.set(0,2.3,-1.0);g.add(rainbowGlow);
+ // Candy chests, with animated lids and colourful sweets spilling out.
+ const chestLids=[];
+ for(const x of [-1.45,1.45]){
+  box(1.0,.55,.68,mat('#8d4eaa'),x,.55,-.58,g);box(1.04,.12,.72,gold,x,.82,-.58,g);box(.14,.46,.74,gold,x,.58,-.58,g);
+  const lid=new THREE.Group();lid.position.set(x, .84,-.91);g.add(lid);box(1.02,.16,.12,mat('#d88bdc'),0,.06,.33,lid);const lidTop=mesh(new THREE.CylinderGeometry(.51,.51,.14,4,1,false,Math.PI/4),mat('#c47be4'),0,.13,.0,lid);lidTop.rotation.x=Math.PI/2;box(.13,.25,.07,gold,0,.02,.37,lid);chestLids.push(lid);
+  for(let i=0;i<13;i++){const colors=['#ff5d92','#ffcf59','#70e7ff','#b8ff8b','#e6a4ff'];const candy=sphere(.085,mat(colors[i%colors.length]),x+(Math.random()-.5)*.8,.93+Math.random()*.17,-.58+(Math.random()-.5)*.45,g);candy.material.emissive=new THREE.Color(colors[i%colors.length]);candy.material.emissiveIntensity=.32;}
+ }
+ // A magical staircase on the left side leads to the upstairs storybook bedroom.
+ for(let i=0;i<11;i++){const step=box(1.15,.16,.34,mat(i%2?'#b8a0ee':'#f0d7ff'),-2.55,.28+i*.34,.95-i*.29,g);step.rotation.x=-.02;box(1.2,.035,.36,gold,-2.55,.38+i*.34,.95-i*.29,g);const crystal=mesh(new THREE.OctahedronGeometry(.07),mat(i%2?'#75eaff':'#ffe77a'),-3.12,.5+i*.34,.95-i*.29,g);crystal.material.emissive=new THREE.Color(i%2?'#4edfff':'#ffd35b');crystal.material.emissiveIntensity=1.0;}
+ const rail=cylinder(.055,.055,3.8,gold,-3.05,2.0,-.55,10,g);rail.rotation.x=.65;rail.rotation.z=.02;const rail2=cylinder(.045,.045,3.8,jewel,-2.05,2.0,-.55,10,g);rail2.rotation.x=.65;
+ // Upstairs bedroom: raised floor, lavender walls, canopy bed, starry ceiling and a window to the rainbow.
+ box(6.7,.18,3.7,mat('#d8b4ef'),0,3.92,-.45,g);box(6.7,2.15,.16,mat('#8e72c8'),0,5.02,-2.28,g);box(.16,2.15,3.7,mat('#8e72c8'),-3.25,5.02,-.45,g);box(.16,2.15,3.7,mat('#8e72c8'),3.25,5.02,-.45,g);
+ // Star wallpaper and moonlit window.
+ for(let i=0;i<34;i++){const x=-2.8+(i%17)*.35,y=4.25+Math.floor(i/17)*.82;const st=mesh(new THREE.OctahedronGeometry(.055),mat(i%3?'#fff0a8':'#a9f6ff'),x,y,-1.235,g);st.material.emissive=new THREE.Color(i%3?'#ffdb72':'#6be8ff');st.material.emissiveIntensity=1.0;}
+ box(1.15,1.25,.12,mat('#573f91'),0,5.08,-1.21,g);box(.85,.96,.08,jewel,0,5.08,-1.12,g);box(.08,1.12,.08,gold,0,5.08,-1.04,g);box(.95,.07,.08,gold,0,5.08,-1.04,g);
+ // Bed and canopy.
+ box(1.55,.28,1.55,mat('#b76ed0'),.65,4.2,-.25,g);box(1.66,.25,.22,gold,.65,4.43,.5,g);box(1.42,.12,1.12,mat('#fff0fa'),.65,4.4,-.23,g);box(.52,.14,.42,mat('#ffb6db'),.27,4.52,-.58,g);box(.52,.14,.42,mat('#a9eaff'),1.03,4.52,-.58,g);
+ for(const x of [-.15,1.45])for(const z of [-.95,.58])cylinder(.045,.055,1.35,gold,x,4.98,z,8,g);
+ box(1.75,.07,1.65,mat('#c17be0'),.65,5.68,-.18,g);for(let i=0;i<7;i++){const tassel=sphere(.055,mat(i%2?'#ffe77a':'#9cf4ff'),-.1+i*.25,5.58,.65,g);}
+ // Plush dragon, moon rug, books, bedside lamp and a little toy unicorn.
+ const rug=cylinder(.95,.95,.045,mat('#a28af2'),.25,4.06,-.55,40,g);rug.scale.set(1.3,1,.75);
+ sphere(.24,mat('#79e5c4'),-1.55,4.25,-.25,g);sphere(.16,mat('#79e5c4'),-1.55,4.48,-.17,g);for(let i=0;i<3;i++){const wing=mesh(new THREE.ConeGeometry(.12,.28,5),mat('#ff9ccf'),-1.72+i*.16,4.58,-.23,g);wing.rotation.z=.6;}
+ box(.48,.16,.45,mat('#e98cb7'),2.0,4.22,-.62,g);box(.48,.08,.45,mat('#f9d56d'),2.0,4.34,-.62,g);cylinder(.07,.12,.34,warm,2.0,4.58,-.62,12,g);const bedsideLight=new THREE.PointLight('#ffc77d',.9,4);bedsideLight.position.set(2,4.65,-.62);g.add(bedsideLight);
+ const bedroomSparkles=[];for(let i=0;i<24;i++){const sp=mesh(new THREE.OctahedronGeometry(.035+Math.random()*.025),mat(i%2?'#fff0a8':'#b8f8ff'),-2+Math.random()*4,4.25+Math.random()*1.7,-.9+Math.random()*1.7,g);sp.material.emissive=new THREE.Color(i%2?'#ffdf75':'#7ceaff');sp.material.emissiveIntensity=1.2;bedroomSparkles.push({sp,y:sp.position.y,phase:Math.random()*7});}
+ // Tall outer towers and jewel roofs make the castle visible from across the park.
+ const roofMats=['#ff79bf','#9a72ff','#62dff4','#ffcb69'];
+ for(const x of [-2.9,-1.45,1.45,2.9]){const h=Math.abs(x)>2?5.8:4.7;cylinder(.66,.88,h,stone,x,h/2,0,8,g);const roof=mesh(new THREE.ConeGeometry(1.18,1.9,6),mat(roofMats[Math.abs(Math.round(x*2))%4]),x,h+.85,0,g);roof.rotation.y=Math.PI/6;cylinder(.035,.05,.75,gold,x,h+2.05,0,8,g);sphere(.13,mat('#fff4a8'),x,h+2.48,0,g);}
+ for(const x of [-4,4]){box(1.6,3.2,2.2,stoneLight,x,1.8,-.1,g);for(let i=0;i<3;i++)box(.42,.55,.42,stone,x-0.55+i*.55,3.65,-.1,g)}
+ // Floating crystal halo and a continuous shimmer around the towers.
+ const halo=mesh(new THREE.TorusGeometry(2.2,.055,8,64),jewel,0,7.2,0,g);halo.rotation.x=Math.PI/2;
+ const crystals=[];for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const c=mesh(new THREE.OctahedronGeometry(.14+(i%3)*.035),mat(i%2?'#a6f8ff':'#ffd9ff'),Math.cos(a)*(3.1+(i%2)*.4),3.7+(i%5)*.68,Math.sin(a)*1.8,g);c.material.emissive=new THREE.Color(i%2?'#38bde9':'#ff73d1');c.material.emissiveIntensity=1.1;crystals.push(c)}
+ const glitter=[];for(let i=0;i<54;i++){const a=Math.random()*Math.PI*2,r=2.2+Math.random()*2.2;const sp=mesh(new THREE.OctahedronGeometry(.045+Math.random()*.045),mat(i%2?'#fff5a6':'#b8f8ff'),Math.cos(a)*r,1+Math.random()*6,Math.sin(a)*r,g);sp.material.emissive=new THREE.Color(i%2?'#ffcb59':'#62c9ff');sp.material.emissiveIntensity=1.3;glitter.push({sp,a,r,y:sp.position.y,phase:Math.random()*6})}
+ castleController={open:false,doors,chestLids,bedroomSparkles,enter(){this.open=true;},close(){this.open=false;}};
+ animations.push(t=>{const target=castleController&&castleController.open?1.18:0;doors.forEach(d=>{d.hinge.rotation.y+=(d.side*(target)-d.hinge.rotation.y)*.09});chestLids.forEach((lid,i)=>{const a=castleController&&castleController.chestsOpen?-.82:0;lid.rotation.x+=(a-lid.rotation.x)*.06});halo.rotation.z=t*.22;halo.rotation.x=Math.PI/2+Math.sin(t*.6)*.12;crystals.forEach((c,i)=>{c.rotation.y=t*1.1+i;c.position.y=3.7+(i%5)*.68+Math.sin(t*1.6+i)*.16});glitter.forEach(o=>{o.sp.position.x=Math.cos(o.a+t*.22)*o.r;o.sp.position.z=Math.sin(o.a+t*.22)*o.r;o.sp.position.y=o.y+Math.sin(t*2+o.phase)*.3;o.sp.rotation.x=t+o.phase;o.sp.rotation.y=t*1.5+o.phase});bedroomSparkles.forEach(o=>{o.sp.position.y=o.y+Math.sin(t*2+o.phase)*.12;o.sp.rotation.y=t+o.phase});});
+}
+function createTrain(g){
+ // Locomotive and three colorful passenger carriages. The whole train follows a loop in animate().
+ const train=new THREE.Group();train.position.set(0,0,0);g.add(train);g.userData.train=train;
+ const wheelMat=mat('#4b3b69'), gold=mat('#ffda71');
+ // Engine front and cab.
+ box(1.45,.65,1.05,materials.pink,0,.65,0,train);box(.82,.72,.72,materials.purple,-.12,1.18,-.03,train);box(.58,.42,.08,mat('#a9f3ff'),-.12,1.22,.36,train);cylinder(.34,.34,.62,materials.blue,.62,.75,0,16,train);cylinder(.25,.25,.2,gold,.62,1.08,0,16,train);cylinder(.19,.23,.55,materials.woodLight,.55,1.47,0,12,train);cylinder(.27,.29,.12,materials.purple,.55,1.76,0,12,train);
+ for(const x of [-.48,.5])for(const z of [-.47,.47]){const w=cylinder(.18,.18,.12,wheelMat,x,.25,z,12,train);w.rotation.x=Math.PI/2;const hub=sphere(.065,gold,x,.25,z+.07,train)}
+ // Open-top carriages with little seats and twinkling trim.
+ for(let i=0;i<3;i++){const x=-1.55-i*1.25;box(1.05,.48,.92,[materials.yellow,materials.blue,materials.pink][i],x,.55,0,train);box(1.02,.12,.9,mat('#fff0cb'),x,.83,0,train);for(const z of [-.32,.32])box(.86,.24,.1,materials.purple,x,.92,z,train);for(const wx of [x-.34,x+.34])for(const z of [-.43,.43]){const w=cylinder(.14,.14,.1,wheelMat,wx,.23,z,12,train);w.rotation.x=Math.PI/2;}
+ const sparkle=sphere(.09,gold,x,.98,0,train);sparkle.material.emissive=new THREE.Color('#ffcb59');sparkle.material.emissiveIntensity=.9;}
+ // Smoke puffs bob behind the chimney.
+ const smoke=[];for(let i=0;i<4;i++){const puff=sphere(.13+i*.025,mat('#f3eaff'),.58,1.95+i*.23,-.05,train);puff.material.transparent=true;puff.material.opacity=.6;smoke.push(puff)}
+ animations.push(t=>{const perimeter=2*(22+25),d=(t*2.7)%perimeter;let x,z,angle;if(d<22){x=-11+d;z=-7;angle=0}else if(d<47){x=11;z=-7-(d-22);angle=-Math.PI/2}else if(d<69){x=11-(d-47);z=-32;angle=Math.PI}else{x=-11;z=-32+(d-69);angle=Math.PI/2}g.position.set(x,0,z);g.rotation.y=angle;train.position.y=.025+Math.sin(t*10)*.025;smoke.forEach((p,i)=>{p.position.y=1.95+i*.23+Math.sin(t*3+i)*.12;p.material.opacity=.2+Math.max(0,Math.sin(t*3+i))*.35})});
+}
+function createFlowerGarden(g){for(let i=0;i<9;i++){const x=(i%3-1)*.62,z=(Math.floor(i/3)-1)*.62;cylinder(.035,.05,.35,materials.green,x,.2,z,8,g);sphere(.17,[materials.pink,materials.yellow,materials.purple][i%3],x,.42,z);sphere(.06,materials.yellow,x,.45,z)}}
+function addPlace(id,name,emoji,x,z,make,desc,activity){const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);make(group);const sign=label(name,x,3.8,z);const place={id,name,emoji,x,z,group,desc,activity,sign,done:false};group.userData.interactivePlace=place;group.traverse(o=>{o.userData.interactivePlace=place});places.push(place);colliders.push({x,z,r:1.6,id});}
+function makeBunny(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);sphere(.34*scale,mat('#fff4df'),0,.38*scale,0,g);sphere(.25*scale,mat('#fff4df'),0,.72*scale,.08*scale,g);const ear1=sphere(.09*scale,mat('#fff4df'),-.13*scale,1.02*scale,.08*scale,g);ear1.scale.y=2;const ear2=sphere(.09*scale,mat('#fff4df'),.13*scale,1.02*scale,.08*scale,g);ear2.scale.y=2;sphere(.045*scale,mat('#302064'),-.08*scale,.76*scale,.29*scale,g);sphere(.045*scale,mat('#302064'),.08*scale,.76*scale,.29*scale,g);sphere(.04*scale,mat('#ff85bb'),0,.66*scale,.32*scale,g);const friend={group:g,x,z,scale,baseX:x,baseZ:z,reactUntil:0,wasNear:false};friends.push(friend);return friend}
+function makeAnimal(kind,x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const fur={fox:mat('#d87839'),deer:mat('#bd9565'),hedgehog:mat('#8b6955'),owl:mat('#9872c9'),duck:mat('#ffd34f'),frog:mat('#6dcc70'),squirrel:mat('#c77a43'),turtle:mat('#4f9c68'),raccoon:mat('#9295a8')}[kind]||mat('#fff4df');
+ const cream=mat('#fff0d4'),dark=mat('#342b48'),eye=mat('#211d35'),pink=mat('#ff9dbb'),green=mat('#56bd72');
+ const body=sphere(.32*scale,fur,0,.42*scale,0,g);body.scale.set(1.25, .86, 1.0);
+ sphere(.22*scale,kind==='fox'?fur:cream,0,.72*scale,.18*scale,g);
+ sphere(.045*scale,eye,-.085*scale,.75*scale,.365*scale,g);sphere(.045*scale,eye,.085*scale,.75*scale,.365*scale,g);
+ if(kind==='fox'||kind==='squirrel'){for(const x0 of [-.14,.14]){const ear=sphere(.075*scale,fur,x0,.94*scale,.14*scale,g);ear.scale.set(.7,1.5,.7)}sphere(.06*scale,dark,0,.65*scale,.4*scale,g);if(kind==='fox'){const tail=sphere(.18*scale,fur,0,.45*scale,-.38*scale,g);tail.scale.set(.8,.8,1.8);sphere(.09*scale,cream,0,.46*scale,-.58*scale,g)}}
+ if(kind==='deer'){for(const x0 of [-.13,.13]){const ear=sphere(.06*scale,fur,x0,.91*scale,.08*scale,g);ear.scale.set(1.8,.65,.7)}for(const x0 of [-.11,.11]){cylinder(.025*scale,.035*scale,.32*scale,fur,x0,.99*scale,.08*scale,6,g);sphere(.045*scale,materials.yellow,x0-.04*scale,1.15*scale,.08*scale,g)}for(const x0 of [-.19,.19])cylinder(.045*scale,.055*scale,.32*scale,fur,x0,.18*scale,0,8,g)}
+ if(kind==='hedgehog'){for(let i=0;i<13;i++){const a=i/13*Math.PI*2;const sp=sphere(.055*scale,dark,Math.cos(a)*.23*scale,.58*scale,Math.sin(a)*.2*scale,g);sp.scale.set(.7,1.5,.7)}}
+ if(kind==='owl'){for(const x0 of [-.14,.14]){const ear=sphere(.08*scale,fur,x0,.96*scale,.1*scale,g);ear.scale.set(.6,1.3,.6);sphere(.085*scale,cream,x0,.75*scale,.34*scale,g);sphere(.035*scale,eye,x0,.75*scale,.41*scale,g)}const beak=mesh(new THREE.ConeGeometry(.055*scale,.12*scale,5),materials.yellow,0,.65*scale,.4*scale,g);beak.rotation.x=Math.PI/2}
+ if(kind==='duck'){body.scale.set(1.2,.72,1.15);sphere(.05*scale,materials.orange,0,.67*scale,.39*scale,g);for(const x0 of [-.12,.12])cylinder(.025*scale,.025*scale,.15*scale,materials.orange,x0,.12*scale,.02*scale,6,g)}
+ if(kind==='frog'){body.scale.set(1.25,.65,1.0);for(const x0 of [-.13,.13]){sphere(.09*scale,green,x0,.83*scale,.16*scale,g);sphere(.035*scale,eye,x0,.84*scale,.23*scale,g)}}
+ if(kind==='turtle'){const shell=sphere(.27*scale,mat('#397b4e'),0,.52*scale,0,g);shell.scale.set(1.2,.75,1.1);sphere(.13*scale,green,0,.62*scale,.28*scale,g);for(const x0 of [-.19,.19])for(const z0 of [-.13,.13])sphere(.07*scale,green,x0,.25*scale,z0,g)}
+ if(kind==='raccoon'){const mask=box(.28*scale,.09*scale,.035*scale,dark,0,.76*scale,.375*scale,g);const tail=sphere(.12*scale,fur,0,.45*scale,-.4*scale,g);tail.scale.set(.8,.8,1.8);for(let i=0;i<3;i++){const band=box(.19*scale,.045*scale,.045*scale,i%2?cream:dark,0,.45*scale,-.32*scale-i*.08*scale,g);band.rotation.x=-.3}}
+ const f={group:g,x,z,scale,baseX:x,baseZ:z,reactUntil:0,wasNear:false,kind};g.userData.interactiveFriend=f;g.traverse(o=>{o.userData.interactiveFriend=f});friends.push(f);return f;
+}
+function addMagicDetails(){
+ // Softly glowing flowers and fairy mushrooms along the edges of the paths.
+ for(let i=0;i<34;i++){const side=i%2?1:-1,x=side*(3.2+(i%5)*.58),z=-1.5-i*1.02;const stem=cylinder(.025,.035,.28,materials.green,x,.14,z,7);const bloom=sphere(.12,[materials.pink,materials.purple,materials.yellow,materials.blue][i%4],x,.32,z);bloom.material.emissive=new THREE.Color(i%2?'#47275f':'#684b1a');bloom.material.emissiveIntensity=.22;animations.push(t=>{bloom.scale.setScalar(1+Math.sin(t*1.4+i)*.08)})}
+ for(let i=0;i<15;i++){const x=(i%2?1:-1)*(3.7+(i%4)*.7),z=-4-i*1.65;const stem=cylinder(.12,.18,.28,materials.red,x,.14,z,10);sphere(.28,materials.red,x,.31,z);for(let j=0;j<4;j++)sphere(.045,materials.white,x+Math.cos(j*1.6)*.17,.43,z+Math.sin(j*1.6)*.17)}
+ // Fairy lights strung between selected trees.
+ for(let i=0;i<7;i++){const z=-3-i*4.2;const line=box(7,.035,.035,mat('#f9d9ff'),0,4.2,z);line.material.emissive=new THREE.Color('#a77bff');line.material.emissiveIntensity=.5;for(let j=0;j<8;j++){const bulb=sphere(.075,[materials.yellow,materials.pink,materials.blue][j%3],-3+j*.85,4.0-Math.sin(j/7*Math.PI)*.25,z);bulb.material.emissive=new THREE.Color(j%2?'#ff8fd8':'#ffe77b');bulb.material.emissiveIntensity=.65;animations.push(t=>{bulb.material.emissiveIntensity=.35+(.5+.5*Math.sin(t*2+j))*0.8})}}
+ // A tiny pond, lily pads and reeds in a quiet corner.
+ const water=mesh(new THREE.CircleGeometry(2.2,32),new THREE.MeshStandardMaterial({color:'#69d9e8',roughness:.22,metalness:.12,transparent:true,opacity:.88}),7,.02,-31);water.rotation.x=-Math.PI/2;
+ for(let i=0;i<5;i++){const a=i*2.4;const pad=sphere(.25,materials.green,7+Math.cos(a)*1.25,.07,-31+Math.sin(a)*1.25);pad.scale.set(1.5,.12,1);sphere(.07,materials.pink,7+Math.cos(a)*1.25,.13,-31+Math.sin(a)*1.25)}
+ for(let i=0;i<9;i++){const x=4.5+i*.62;const reed=cylinder(.025,.04,.55,materials.green,x,.28,-29.1+(i%3)*.25,6);reed.rotation.z=(i%2?-.15:.15)}
+ // Fireflies drift slowly through the wooded parts of the park.
+ for(let i=0;i<28;i++){const orb=sphere(.045,materials.yellow,(Math.random()-.5)*18,.7+Math.random()*2.2,-4-Math.random()*27);orb.material.emissive=new THREE.Color('#ffe78b');orb.material.emissiveIntensity=1.2;const bx=orb.position.x,by=orb.position.y,bz=orb.position.z;animations.push(t=>{orb.position.x=bx+Math.sin(t*.7+i)*.3;orb.position.y=by+Math.sin(t*1.5+i)*.18;orb.position.z=bz+Math.cos(t*.55+i)*.2;orb.material.emissiveIntensity=.35+(.5+.5*Math.sin(t*2+i))*1.2})}
+}
+function addEnchantedDecor(){
+ // Dense, soft-edged flower beds along both sides of the wandering paths.
+ const petalColors=['#ff8fc8','#ffd96c','#b9a1ff','#8ce8ef','#fff4d8','#ffad8b'];
+ for(let i=0;i<95;i++){
+  const side=i%2?1:-1, x=side*(2.9+Math.random()*5.4), z=1-Math.random()*35;
+  if(Math.abs(x)<3.15)continue;
+  const stem=cylinder(.018,.035,.28,materials.green,x,.14,z,6);
+  stem.rotation.z=(Math.random()-.5)*.25;
+  const color=mat(petalColors[i%petalColors.length]);
+  for(let j=0;j<5;j++){const a=j*Math.PI*2/5;const petal=sphere(.085,color,x+Math.cos(a)*.105,.32,z+Math.sin(a)*.105);petal.scale.set(1,.72,1)}
+  sphere(.055,materials.yellow,x,.34,z);
+ }
+ // Ferns with individually shaped leaves give the forest floor more depth.
+ for(let i=0;i<28;i++){
+  const side=i%2?1:-1,x=side*(4.1+Math.random()*5.1),z=-Math.random()*34;
+  const base=new THREE.Group();base.position.set(x,.03,z);scene.add(base);
+  for(let j=0;j<7;j++){const a=j/7*Math.PI*2;const leaf=sphere(.22,mat(j%2?'#26875c':'#3aa76b'),Math.cos(a)*.17,.12+Math.random()*.05,Math.sin(a)*.17,base);leaf.scale.set(.55,.22,1.5);leaf.rotation.y=-a;leaf.rotation.z=Math.cos(a)*.28}
+ }
+ // Crystal clusters and fairy circles are discoverable landmarks, not UI overlays.
+ for(let i=0;i<12;i++){
+  const side=i%2?1:-1,x=side*(5.2+(i%3)*.65),z=-3-i*2.5;
+  for(let j=0;j<3;j++){const crystal=mesh(new THREE.OctahedronGeometry(.22-j*.035,0),mat(['#a9f5ff','#e7b6ff','#ffe58c'][(i+j)%3]),x+(j-1)*.22,.25+j*.08,z+(j%2)*.12);crystal.rotation.z=.2*j;crystal.material.emissive=new THREE.Color(['#3b9eb6','#8c55bd','#b58a25'][(i+j)%3]);crystal.material.emissiveIntensity=.24}
+  const ring=mesh(new THREE.TorusGeometry(.62,.025,6,24),mat('#d7b6ff'),x,.04,z);ring.rotation.x=Math.PI/2;ring.material.emissive=new THREE.Color('#9c68e8');ring.material.emissiveIntensity=.28;
+ }
+ // Tiny butterflies flutter in gentle loops above the flowers.
+ for(let i=0;i<10;i++){
+  const g=new THREE.Group();g.position.set((i%2?1:-1)*(3.4+(i%4)*1.25),.8+(i%3)*.3,-2-i*2.9);scene.add(g);
+  const wingMat=mat(['#ff9bce','#bca2ff','#ffdf7b','#8be7ed'][i%4]);
+  const left=sphere(.105,wingMat,-.09,0,0,g);left.scale.set(1.1,.22,.75);
+  const right=sphere(.105,wingMat,.09,0,0,g);right.scale.set(1.1,.22,.75);
+  sphere(.025,mat('#46356f'),0,0,.025,g);
+  const bx=g.position.x,by=g.position.y,bz=g.position.z;
+  animations.push(t=>{g.position.set(bx+Math.sin(t*.8+i)*.42,by+Math.sin(t*2+i)*.12,bz+Math.cos(t*.55+i)*.28);left.rotation.z=Math.sin(t*9+i)*.5;right.rotation.z=-Math.sin(t*9+i)*.5;g.rotation.y=Math.sin(t*.7+i)*.35});
+ }
+ // Mossy stepping stones and little star-shaped trail markers.
+ for(let i=0;i<30;i++){
+  const side=i%2?1:-1,x=side*(2.7+(i%4)*.3),z=-.8-i*1.05;
+  const stone=sphere(.2,mat(i%3?'#9cbd8b':'#b8c5a0'),x,.025,z);stone.scale.set(1.5,.22,.9);stone.rotation.y=(i%3)*.25;
+  if(i%5===0){const star=mesh(new THREE.OctahedronGeometry(.12,0),mat('#fff0a0'),x,.25,z);star.material.emissive=new THREE.Color('#ffdb70');star.material.emissiveIntensity=.45;animations.push(t=>{star.rotation.y=t*.8;star.position.y=.23+Math.sin(t*2+i)*.04})}
+ }
+}
+function startAmbientAudio(){
+ if(!soundOn)return;
+ try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(ambientNodes.length)return;
+  const master=audioCtx.createGain();master.gain.value=.28;master.connect(audioCtx.destination);ambientNodes.push(master);
+  // Soft filtered wind / leaves noise.
+  const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*3,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.25;
+  const noise=audioCtx.createBufferSource();noise.buffer=buffer;noise.loop=true;const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;const windGain=audioCtx.createGain();windGain.gain.value=.13;noise.connect(filter);filter.connect(windGain);windGain.connect(master);noise.start();ambientNodes.push(noise,filter,windGain);
+  // Quiet, flowing-water texture.
+  const waterFilter=audioCtx.createBiquadFilter();waterFilter.type='bandpass';waterFilter.frequency.value=900;waterFilter.Q.value=.45;const waterGain=audioCtx.createGain();waterGain.gain.value=.035;const waterNoise=audioCtx.createBufferSource();waterNoise.buffer=buffer;waterNoise.loop=true;waterNoise.connect(waterFilter);waterFilter.connect(waterGain);waterGain.connect(master);waterNoise.start();ambientNodes.push(waterFilter,waterGain,waterNoise);
+  // Occasional tiny birdsong and delicate fairy chimes, never loud or constant.
+  const chirp=()=>{if(!soundOn||!audioCtx||audioCtx.state!=='running')return;const now=audioCtx.currentTime;const bird=audioCtx.createOscillator(),bg=audioCtx.createGain();bird.type='sine';bird.frequency.setValueAtTime(1900+Math.random()*900,now);bird.frequency.exponentialRampToValueAtTime(1200+Math.random()*700,now+.16);bg.gain.setValueAtTime(.0001,now);bg.gain.exponentialRampToValueAtTime(.018,now+.025);bg.gain.exponentialRampToValueAtTime(.0001,now+.2);bird.connect(bg);bg.connect(master);bird.start(now);bird.stop(now+.22);const notes=[523.25,659.25,783.99,987.77];if(Math.random()<.42){const osc=audioCtx.createOscillator(),g=audioCtx.createGain();osc.type='sine';osc.frequency.value=notes[Math.floor(Math.random()*notes.length)];g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.014,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+1.15);osc.connect(g);g.connect(master);osc.start(now);osc.stop(now+1.2)}};
+  ambientTimer=setInterval(chirp,2600+Math.random()*1800);setTimeout(chirp,700);
+ }catch(e){console.warn('Bakgrundsljud kunde inte starta:',e)}
+}
+function stopAmbientAudio(){if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}if(audioCtx&&audioCtx.state==='running')audioCtx.suspend();}
+function makeTreasure(x,z){const g=new THREE.Group();g.position.set(x,.55,z);scene.add(g);const chest=box(.58,.42,.42,mat('#b96b35'),0,0,0,g);box(.62,.12,.45,mat('#ffcf50'),0,.19,0,g);box(.1,.18,.05,mat('#fff2a1'),0,.02,.23,g);const halo=sphere(.48,mat('#ffe878'),0,.12,0,g);halo.material.transparent=true;halo.material.opacity=.25;const treasure={group:g,x,z,found:false,halo};g.userData.interactiveTreasure=treasure;g.traverse(o=>{o.userData.interactiveTreasure=treasure});treasures.push(treasure);animations.push(t=>{if(!g.userData.found){g.position.y=.55+Math.sin(t*2+x)*.13;g.rotation.y=Math.sin(t*.8)*.25;halo.scale.setScalar(1+Math.sin(t*3)*.08)}});}
+
+function createFerrisWheel(g){
+ // Large festival wheel with illuminated spokes and colorful gondolas.
+ const frame=mat('#8060c9'), rim=mat('#ffdf82'), hub=mat('#ffe7a0');
+ for(const x of [-2.15,2.15]){const leg=box(.22,4.7,.28,frame,x,2.35,0,g);leg.rotation.z=x<0?-.24:.24;box(.5,.18,.5,materials.pink,x,.12,0,g)}
+ const wheel=new THREE.Group();wheel.position.set(0,4.45,0);g.add(wheel);
+ const outer=mesh(new THREE.TorusGeometry(2.8,.105,10,64),rim,0,0,0,wheel);outer.material.emissive=new THREE.Color('#ffbd67');outer.material.emissiveIntensity=.6;
+ const inner=mesh(new THREE.TorusGeometry(2.43,.055,8,64),frame,0,0,0,wheel);
+ cylinder(.28,.28,.65,hub,0,0,0,16,wheel);
+ const gondolas=[];const colors=['#ff7fb9','#6edbf3','#ffd45f','#9a7aff','#75e3a2','#ff9c6e','#f6a8ff','#b3f6ff'];
+ for(let i=0;i<8;i++){const a=i*Math.PI*2/8;const x=Math.cos(a)*2.8,y=Math.sin(a)*2.8;const spoke=box(.07,2.75,.07,materials.white,Math.cos(a)*1.38,Math.sin(a)*1.38,0,wheel);spoke.rotation.z=a-Math.PI/2;const arm=box(.08,.72,.08,materials.yellow,x,y-.34,0,wheel);arm.rotation.z=a-Math.PI/2;
+ const gondola=new THREE.Group();gondola.position.set(x,y,0);wheel.add(gondola);box(.58,.42,.48,mat(colors[i]),0,-.48,0,gondola);box(.64,.1,.52,materials.yellow,0,-.23,0,gondola);for(const xx of [-.24,.24])box(.07,.38,.07,materials.purple,xx,-.43,0,gondola);const light=sphere(.07,mat('#fff6a5'),0,-.2,.26,gondola);light.material.emissive=new THREE.Color('#ffe278');light.material.emissiveIntensity=1.3;gondolas.push(gondola)}
+ const topStar=mesh(new THREE.OctahedronGeometry(.35),mat('#fff3a0'),0,3.42,0,g);topStar.material.emissive=new THREE.Color('#ffcf65');topStar.material.emissiveIntensity=1.3;
+ const bulbs=[];for(let i=0;i<32;i++){const a=i*Math.PI*2/32;const b=sphere(.065,mat(i%2?'#aaf7ff':'#ffb9e8'),Math.cos(a)*2.8,4.45+Math.sin(a)*2.8,.13,g);b.material.emissive=new THREE.Color(i%2?'#50dfff':'#ff68c9');b.material.emissiveIntensity=1.2;bulbs.push(b)}
+ animations.push(t=>{wheel.rotation.z=Math.sin(t*.35)*.015-t*.22;gondolas.forEach(o=>{o.rotation.z=-wheel.rotation.z});topStar.rotation.y=t*.8;topStar.position.y=7.95+Math.sin(t*2)*.08;bulbs.forEach((b,i)=>{b.material.emissiveIntensity=.55+(Math.sin(t*4+i*.7)+1)*.55})});
+}
+
+function addFantasyLandmarks(){
+ // A layered ring of faceted violet cliffs, inspired by a miniature fantasy game world.
+ const rockColors=['#514b91','#6255a2','#7668b3','#423d79','#8873bb'];
+ for(let i=0;i<17;i++){
+  const x=-29+i*3.65, h=7+(i%4)*1.8, z=-39-(i%3)*1.8;
+  const rock=mesh(new THREE.IcosahedronGeometry(1,1),mat(rockColors[i%rockColors.length]),x,h*.48,z);
+  rock.scale.set(2.5+(i%3)*.65,h,2.1+(i%2)*.7);rock.rotation.set((i%3)*.09,(i%5)*.24,(i%2?-.08:.08));
+ }
+ // Dramatic giant mushroom trees with colorful, angular caps.
+ const caps=['#e94d82','#f16b9a','#8058d7','#3fa9df','#b45ad1','#e6a14c'];
+ for(let i=0;i<15;i++){
+  const side=i%2?1:-1,x=side*(5.2+(i%4)*2.1),z=-4-Math.floor(i/2)*4.15,sc=.8+(i%3)*.27;
+  cylinder(.22*sc,.36*sc,2.3*sc,mat('#62416d'),x,1.12*sc,z,9);
+  const cap=mesh(new THREE.SphereGeometry(1,9,6,0,Math.PI*2,0,Math.PI*.56),mat(caps[i%caps.length]),x,2.28*sc,z);
+  cap.scale.set(1.45*sc,.62*sc,1.25*sc);cap.rotation.y=(i%4)*.3;
+  for(let j=0;j<4;j++){const a=j*Math.PI/2+.4;const spot=sphere(.075*sc,mat('#ffe5f5'),x+Math.cos(a)*.85*sc,2.65*sc,z+Math.sin(a)*.72*sc);spot.scale.set(1,.35,1)}
+ }
+ // A cozy woodland cottage with a steep roof, chimney and warm emissive windows.
+ const house=new THREE.Group();house.position.set(11.5,0,-13.5);scene.add(house);
+ box(3.2,2.35,2.4,mat('#b9684c'),0,1.18,0,house);
+ const roof=mesh(new THREE.ConeGeometry(2.55,1.65,4),mat('#783d69'),0,3.05,0,house);roof.rotation.y=Math.PI/4;roof.scale.z=.82;
+ box(.78,1.22,.13,mat('#6c342f'),0,.68,1.25,house);
+ const windowMat=new THREE.MeshStandardMaterial({color:'#ffdc8a',emissive:'#ff8a3d',emissiveIntensity:2.2,roughness:.3});
+ for(const x of [-.95,.95]){box(.52,.72,.1,mat('#53355d'),x,1.55,1.25,house);box(.38,.57,.07,windowMat,x,1.55,1.32,house);box(.06,.68,.08,mat('#8b493b'),x,1.55,1.37,house);box(.45,.06,.08,mat('#8b493b'),x,1.55,1.37,house)}
+ box(.48,.8,.42,mat('#76515d'),1.05,3.15,-.45,house);box(.62,.15,.55,mat('#a7a5bd'),1.05,3.6,-.45,house);
+ for(let i=0;i<4;i++){const tile=box(.78,.045,.58,mat(i%2?'#687a9e':'#8c83ad'),-1.25+i*.82,2.55-i*.02,-.35,house);tile.rotation.x=-.08}
+ // Warm lanterns and little fire bowls cast a cozy amber glow along the path.
+ for(let i=0;i<8;i++){
+  const side=i%2?1:-1,x=side*(2.5+(i%3)*.4),z=-2-i*4.15;
+  cylinder(.045,.065,1.25,mat('#765043'),x,.62,z,8);
+  box(.34,.32,.3,mat('#58466d'),x,1.34,z);
+  const glow=box(.22,.2,.2,windowMat,x,1.34,z+.03);glow.material=windowMat;
+  const halo=sphere(.22,mat('#ffad57'),x,1.34,z);halo.material.transparent=true;halo.material.opacity=.17;halo.material.emissive=new THREE.Color('#ff9b43');halo.material.emissiveIntensity=.9;
+ }
+ // Small blue bioluminescent plants near the rocks and cottage.
+ for(let i=0;i<22;i++){
+  const x=(i%2?1:-1)*(6.1+(i%5)*1.05),z=-4-i*1.35;
+  for(let j=0;j<3;j++){const stem=mesh(new THREE.ConeGeometry(.12,.48,5),mat('#57d8ef'),x+(j-1)*.18,.25+j*.09,z+(j%2)*.12);stem.material.emissive=new THREE.Color('#1c9fc9');stem.material.emissiveIntensity=.65;stem.rotation.z=(j-1)*.16}
+ }
+}
+
+function addGroundMicroDetail(){
+ // Instanced geometry keeps hundreds of ground details fast on tablets.
+ const bladeGeo=new THREE.ConeGeometry(.055,.34,4);bladeGeo.translate(0,.17,0);
+ const bladeMat=mat('#77b875',1);bladeMat.side=THREE.DoubleSide;
+ const blades=new THREE.InstancedMesh(bladeGeo,bladeMat,1250);const dummy=new THREE.Object3D();let n=0;
+ for(let i=0;i<1250;i++){let x=(Math.random()-.5)*29,z=3-Math.random()*37;
+  // Leave the central and cross paths readable instead of covering them in grass.
+  if(Math.abs(x)<2.35&&z>-24)continue;
+  if(Math.abs(z+8)<1.9&&Math.abs(x)<8)continue;
+  dummy.position.set(x,.02,z);dummy.rotation.y=Math.random()*Math.PI;const h=.45+Math.random()*.9;dummy.scale.set(.55+Math.random()*.8,h,.55+Math.random()*.8);dummy.updateMatrix();blades.setMatrixAt(n++,dummy.matrix);
+ }
+ blades.count=n;blades.instanceMatrix.needsUpdate=true;scene.add(blades);
+ const pebbleGeo=new THREE.DodecahedronGeometry(.12,0);const pebbleMat=mat('#9d8b9b',.95);const pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,260);
+ for(let i=0;i<260;i++){const x=(Math.random()-.5)*27,z=2-Math.random()*38;dummy.position.set(x,.045,z);dummy.rotation.set(Math.random(),Math.random()*Math.PI,Math.random());const sc=.35+Math.random()*1.25;dummy.scale.set(sc,.35*sc,sc*.75);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix)}pebbles.instanceMatrix.needsUpdate=true;scene.add(pebbles);
+ // Little decorative clover patches and tiny luminous flecks around the path edges.
+ for(let i=0;i<95;i++){const x=(Math.random()-.5)*26,z=1-Math.random()*36;if(Math.abs(x)<2.6&&z>-24)continue;const g=new THREE.Group();g.position.set(x,.035,z);for(let j=0;j<3;j++){const leaf=sphere(.065,mat(j===0?'#9bd879':'#4da66c'),(Math.random()-.5)*.12,.025,Math.random()*.12,g);leaf.scale.set(1,.35,1.3)}if(i%4===0){const glow=sphere(.035,mat('#8df4ef'),0,.12,0,g);glow.material.emissive=new THREE.Color('#47d9ff');glow.material.emissiveIntensity=.65}scene.add(g)}
+}
+
+function buildWorld(){scene=new THREE.Scene();scene.background=new THREE.Color('#65518f');scene.fog=new THREE.Fog('#79679d',34,88);camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,120);camera.position.set(0,1.65,11);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);clock=new THREE.Clock();ambientLight=new THREE.HemisphereLight('#d8caff','#42335f',1.85);scene.add(ambientLight);sunLight=new THREE.DirectionalLight('#ffc2a0',2.05);sunLight.position.set(-12,22,10);sunLight.castShadow=true;sunLight.shadow.mapSize.set(1024,1024);scene.add(sunLight);moonLight=new THREE.DirectionalLight('#8299ff',0);moonLight.position.set(8,15,-8);scene.add(moonLight);
+// Sol, måne och stjärnor gör att lekparken långsamt går från dag till kväll och natt.
+sunBall=sphere(1.35,mat('#ffe78b'),-12,18,-28);sunBall.material.emissive=new THREE.Color('#ffb52e');sunBall.material.emissiveIntensity=.45;moonBall=sphere(1.05,mat('#e6edff'),12,17,-27);moonBall.material.emissive=new THREE.Color('#b7c8ff');moonBall.material.emissiveIntensity=.7;moonBall.visible=false;for(let i=0;i<95;i++){const st=sphere(.035+(Math.random()*.035),mat('#fff4b8'),(Math.random()-.5)*65,8+Math.random()*18,-36+Math.random()*65);st.visible=false;nightStars.push(st)}
+// Mamma och pappa väntar vid ingången när det blir kväll.
+function makeParent(x,z,shirt,hair,kind){const g=new THREE.Group();g.position.set(x,0,z);const skin=mat('#f2c39b'),cloth=mat(shirt),hairMat=mat(hair);cylinder(.24,.3,.85,cloth,0,.92,0,12,g);sphere(.25,skin,0,1.58,0,g);sphere(.27,hairMat,0,1.77,-.015,g);sphere(.045,mat('#302064'),-.09,1.6,.22,g);sphere(.045,mat('#302064'),.09,1.6,.22,g);for(const ax of [-.32,.32]){const arm=cylinder(.09,.11,.62,cloth,ax,1.0,0,8,g);arm.rotation.z=ax<0?-.18:.18}for(const lx of [-.12,.12])cylinder(.09,.11,.55,mat('#51446c'),lx,.28,0,8,g);g.userData.kind=kind;scene.add(g);parentFigures.push(g);return g}makeParent(-.72,-1.7,'#e66c91','#6b422d','mamma');makeParent(.72,-1.7,'#4e8acb','#593b2b','pappa');parentFigures.forEach(g=>{g.visible=false;g.rotation.y=Math.PI});
+box(100,.3,100,materials.grass,0,-.2,0);addGroundMicroDetail();for(let i=0;i<22;i++){const x=(i%6-2.5)*4.3,z=-8-Math.floor(i/6)*7;pathSegment(x*.35,z,3.4,2.8,Math.sin(i)*.12)}pathSegment(0,0,4.2,23);pathSegment(-6,-8,13,3,.18);pathSegment(6,-15,14,3,-.25);pathSegment(0,-24,24,3,0);pathSegment(10,-5,3,14,.12);
+// A storybook world border and trees make the park feel enclosed.
+for(let i=0;i<19;i++){const z=10-i*2.7;addTree(-10-Math.sin(i*.7)*1.5,z,.9+(i%3)*.14);addTree(10+Math.cos(i*.5)*1.2,z,.9+(i%2)*.2)}for(let i=0;i<14;i++){addTree(-8+i*1.25,-31-(i%3)*.7,.85+(i%3)*.12)}
+addFantasyLandmarks();
+// Flowers and floating storybook clouds.
+for(let i=0;i<50;i++){const x=(Math.random()-.5)*23,z=(Math.random()-.5)*42-7;if(Math.abs(x)>2.8){sphere(.08,[materials.pink,materials.yellow,materials.white,materials.purple][i%4],x,.12,z)}}
+for(let i=0;i<7;i++){const cloud=new THREE.Group();cloud.position.set(-14+i*4.8,8+(i%3)*2,-20-(i%2)*8);sphere(1.1,materials.cloud,0,0,0,cloud);sphere(.8,materials.cloud,.8,-.2,0,cloud);sphere(.72,materials.cloud,-.75,-.18,.1,cloud);scene.add(cloud)}
+// Extra storybook details: tiny mushrooms, stepping stones and friendly animals.
+for(let i=0;i<18;i++){const x=(i%2?1:-1)*(3.1+(i%4)*.35),z=-2-i*1.55;const stone=sphere(.23,materials.path,x,.05,z);stone.scale.set(1.4,.28,.8);if(i%3===0){cylinder(.09,.13,.22,materials.red,x+.45,.11,z,10);sphere(.15,materials.white,x+.45,.25,z)}}
+makeBunny(-3,-5,.9);makeBunny(3,-18,.72);makeBunny(-4,-26,.82);makeBunny(5,-11,.66);
+// New friendly forest residents: deer, fox, hedgehogs, owl, ducks, frog, squirrel, turtle and raccoon.
+makeAnimal('deer',-7,-12,.95);makeAnimal('fox',5,-5,.82);makeAnimal('hedgehog',-3,-13,.72);makeAnimal('owl',9,-22,.8);makeAnimal('duck',8,-30,.75);makeAnimal('frog',5,-29,.72);makeAnimal('squirrel',-9,-8,.72);makeAnimal('turtle',10,-32,.8);makeAnimal('raccoon',-5,-28,.78);addMagicDetails();addEnchantedDecor();
+// A few glittering chests reward curious explorers who leave the main path.
+makeTreasure(4,-3);makeTreasure(-11,-15);makeTreasure(11,-21);makeTreasure(-3,-31);
+addPlace('swing','Gungorna','🎠',-6,-3,createSwing,'Gungorna gungar fram och tillbaka. Vill du prova en lugn gungtur?','swing');addPlace('slide','Rutschkanan','🛝',-8,-10,createSlide,'Klättra upp och susa ner! Wiii!','slide');addPlace('carousel','Karusellen','🎠',7,-7,createCarousel,'Stjärnkarusellen snurrar långsamt. Välj din favoritkompis!','carousel');addPlace('trampoline','Molntrampolinen','☁️',8,-16,createTrampoline,'Hoppa högt som ett litet moln och samla magiska stjärnor!','trampoline');addPlace('garden','Blomsterträdgården','🌷',-7,-21,createFlowerGarden,'Blommorna behöver lite kärlek. Hjälp dem att växa!','garden');addPlace('wheel','Det glittrande pariserhjulet','🎡',-8,-25,createFerrisWheel,'Hoppa ombord på en färgglad gondol och se hela den magiska festivalen uppifrån!','wheel');addPlace('castle','Fantasislottet','🏰',0,-29,createCastle,'Här bor draken Aurora och den magiska kristallen. Gör en önskan!','castle');addPlace('train','Magiska tåget','🚂',8,-25,createTrain,'Tuut tuut! Välj en destination för en liten tågtur.','train');
+// Welcome arch near the spawn.
+for(const x of [-2,2])box(.25,2.7,.25,materials.purple,x,1.35,-1);const arch=box(4.2,.35,.3,materials.yellow,0,2.65,-1);for(let i=0;i<7;i++)sphere(.13,materials.pink,-1.7+i*.56,2.9,-1.02);
+}
+function say(text){if(!soundOn||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='sv-SE';u.rate=.86;u.pitch=1.15;speechSynthesis.speak(u)}
+function toast(text){$('nearby').textContent=text;$('nearby').classList.add('show');setTimeout(()=>{if(!activePlace)$('nearby').classList.remove('show')},2400)}
+function openPlace(p){directInteract(p);return;activePlace=p;$('modal').classList.add('open');let options='';if(p.id==='carousel')options='<div class="actions"><button data-choice="Enhörningen">🦄 Enhörning</button><button data-choice="Stjärnponnyn">🐴 Stjärnponny</button><button data-choice="Draken">🐉 Liten drake</button></div>';else if(p.id==='train')options='<div class="actions"><button data-choice="Regnbågsbron">🌈 Regnbågsbron</button><button data-choice="Trädgården">🌷 Trädgården</button><button data-choice="Slottet">🏰 Slottet</button></div>';else if(p.id==='garden')options='<div class="actions"><button data-choice="planterar">🌱 Plantera</button><button data-choice="vattnar">💧 Vattna</button><button data-choice="blomma">🌼 Se blomman växa</button></div>';else if(p.id==='trampoline')options='<div class="actions"><button data-choice="hoppar">☁️ Hoppa!</button><button data-choice="hoppar">✨ Hoppa igen!</button><button data-choice="hoppar">🌟 Ett hopp till!</button></div>';else if(p.id==='slide')options='<div class="actions"><button data-choice="åker">🛝 Åk rutschkanan!</button></div>';else if(p.id==='swing')options='<div class="actions"><button data-choice="gungar">🎠 Gunga högt!</button></div>';else if(p.id==='wheel')options='<div class="actions"><button data-choice="åker">🎡 Åk pariserhjulet!</button></div>';else if(p.id==='castle')options='<div class="actions"><button data-choice="openDoors">🚪 Öppna de magiska dörrarna</button><button data-choice="enterHall">🍬 Gå in i godissalen</button><button data-choice="openChests">✨ Öppna skattkistorna!</button><button data-choice="bedroom">🛏️ Besök sagosovrummet</button><button data-choice="exitCastle">🌳 Gå tillbaka till parken</button></div>';
+$('box').innerHTML=`<div class="emoji">${p.emoji}</div><h2>${p.name}</h2><p>${p.desc}</p><div id="activityFeedback">Välj vad du vill göra!</div>${options}<p>🌟 Du har samlat <b>${stars}</b> stjärnor.</p><button class="primary" id="closeModal">Tillbaka till lekparken</button>`;
+$('box').querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{const choice=b.dataset.choice;let message='';if(p.id==='garden'){message=choice==='planterar'?'Du stoppade ett litet frö i jorden! Nu behöver det vatten.':choice==='vattnar'?'Plask, plask! Fröet fick vatten och börjar växa.':'Tadaa! En vacker blomma har slagit ut!';}else if(p.id==='carousel')message='Jippie! Du åker med '+choice+' runt och runt!';else if(p.id==='train')message='Tuut tuut! Det magiska tåget tuffar runt hela festivalen mot '+choice+'!';else if(p.id==='wheel')message='Vi svävar högt över festivalen i det glittrande pariserhjulet!';else if(p.id==='trampoline')message='Boing! Du hoppar högt upp mot molnen!';else if(p.id==='slide')message='Swooosh! Du susar ner och landar mjukt!';else if(p.id==='swing')message='Fram och tillbaka, högre och högre! Vilken härlig gungtur!';else if(p.id==='castle'){if(choice==='openDoors'){castleController?.enter();message='De stora dörrarna öppnas långsamt och ett varmt gyllene sken strömmar ut!';say(message);$('activityFeedback').textContent=message;return;}if(choice==='openChests'){if(castleController)castleController.chestsOpen=true;message='Kistorna öppnas! De är fulla av färgglatt godis, chokladmynt och glittrande karameller!';}else if(choice==='enterHall'){castleController?.enter();castleFloor=0;castleReturn={x:camera.position.x,y:1.65,z:camera.position.z,yaw,pitch};camera.position.set(0,1.65,-27.1);yaw=0;pitch=0;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;message='Välkommen in! Regnbågen glittrar, lyktorna lyser varmt och skattkistorna är fulla av godis!';$('modal').classList.remove('open');activePlace=null;$('nearby').classList.remove('show');say(message);toast('🏰 Du är i godissalen! Tryck LEK för att öppna slottet igen.');return;}else if(choice==='bedroom'){castleController?.enter();castleFloor=1;castleReturn={x:camera.position.x,y:1.65,z:camera.position.z,yaw,pitch};camera.position.set(0,4.85,-29.3);yaw=0;pitch=0;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;message='Här är sagosovrummet! En mjuk säng, en liten drakkompis, stjärnor i taket och varmt ljus väntar på dig.';$('modal').classList.remove('open');activePlace=null;$('nearby').classList.remove('show');say(message);toast('🛏️ Sagosovrummet på andra våningen!');return;}else if(choice==='exitCastle'){castleFloor=0;if(castleReturn){camera.position.set(castleReturn.x,1.65,castleReturn.z);yaw=castleReturn.yaw;pitch=castleReturn.pitch;}else camera.position.set(0,1.65,-24);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;message='Tillbaka ute i den magiska festivalen!';$('modal').classList.remove('open');activePlace=null;say(message);return;}else message='Din önskan glittrar och gör lekparken ännu gladare!';}else message='Din önskan glittrar och gör lekparken ännu gladare!';$('activityFeedback').textContent=message;say(message);if(['slide','swing','carousel','trampoline','wheel'].includes(p.id)){startRide(p.id,p);$('modal').classList.remove('open');activePlace=null;}if(!p.done){p.done=true;stars++;$('stars').textContent=stars;const starP=$('box').querySelector('p');if(starP)starP.innerHTML=`🌟 Du har samlat <b>${stars}</b> stjärnor.`;const fx=sphere(.22,materials.yellow,camera.position.x,camera.position.y-.15,camera.position.z-1);setTimeout(()=>scene.remove(fx),1300);}});
+$('closeModal').onclick=()=>{$('modal').classList.remove('open');activePlace=null;$('nearby').classList.remove('show');say('Vart vill du gå nu, lilla äventyrare?')};say(p.name+'. '+p.desc)}
+function startRide(type,p){
+  const start={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch};
+  const duration=type==='carousel'?5.2:type==='trampoline'?3.2:type==='swing'?4.8:type==='wheel'?6.5:type==='slide'?2.8:2.4;
+  rideState={type,p,start,begin:clock.elapsedTime,duration};
+  keys.forward=keys.back=keys.left=keys.right=false;
+  $('interact').classList.remove('show');$('nearby').classList.add('show');
+  const captions={slide:'Håll i dig… susa ner!',swing:'Nu gungar vi fram och tillbaka!',carousel:'Titta på hela den magiska karusellen!',trampoline:'Ett… två… HOPP!',wheel:'Vi åker sakta upp över ljusen och musiken på festivalen!'};
+  $('nearby').textContent=captions[type]||'Nu leker vi!';
+}
+function updateRide(t){
+  if(!rideState)return;
+  const r=rideState,k=Math.min(1,(t-r.begin)/r.duration),s=r.start;
+  if(r.type==='slide'){
+    // The chute is built from local z=-1.5 at the tower to z=+4.3 at the exit.
+    // Travel from the elevated start toward increasing world Z, following its gentle bend.
+    const e=k*k*(3-2*k);
+    const slideX=.1+Math.sin(e*Math.PI*.85)*.65;
+    const slideZ=-1.5+5.8*e;
+    camera.position.set(r.p.x+slideX,3.0-2.3*e,r.p.z+slideZ);
+    camera.rotation.order='YXZ';camera.rotation.y=Math.PI;camera.rotation.x=-.18-.16*Math.sin(k*Math.PI);
+  }else if(r.type==='swing'){
+    const swing=Math.sin(k*Math.PI*4)*.68;camera.position.set(r.p.x-.48,1.25+Math.abs(swing)*.12,r.p.z-.15+swing);camera.rotation.order='YXZ';camera.rotation.y=0;camera.rotation.x=-swing*.17;
+  }else if(r.type==='carousel'){
+    const a=k*Math.PI*4;camera.position.set(r.p.x+Math.sin(a)*.72,1.35+Math.sin(k*Math.PI*4)*.08,r.p.z+Math.cos(a)*.72);camera.rotation.order='YXZ';camera.rotation.y=a;camera.rotation.x=0;
+  }else if(r.type==='trampoline'){
+    camera.position.set(r.p.x,1.65+Math.max(0,Math.sin(k*Math.PI*3))*1.05,r.p.z+1.4);camera.rotation.order='YXZ';camera.rotation.y=0;camera.rotation.x=-.04;
+  }else if(r.type==='wheel'){
+    const lift=Math.sin(k*Math.PI)*4.8;camera.position.set(r.p.x+Math.sin(k*Math.PI*2)*.35,1.65+lift,r.p.z+2.1);camera.rotation.order='YXZ';camera.rotation.y=Math.sin(k*Math.PI*2)*.18;camera.rotation.x=-.08+Math.sin(k*Math.PI*2)*.04;
+  }
+  if(k>=1){camera.position.set(s.x,1.65,s.z);yaw=s.yaw;pitch=s.pitch;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;rideState=null;$('nearby').classList.remove('show');say('Hurra! Vad roligt det var! Du kan prova igen eller utforska vidare.');}
+}
+function nearCheck(){let nearest=null,dist=Infinity;for(const p of places){const d=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(d<dist){dist=d;nearest=p}}const treasure=treasures.find(t=>!t.found&&Math.hypot(camera.position.x-t.x,camera.position.z-t.z)<1.8);if(treasure){treasure.found=true;treasure.group.userData.found=true;treasure.group.visible=false;stars++;$('stars').textContent=stars;toast('✨ Du hittade en gömd skatt! +1 stjärna');say('Hurra! Du hittade en gömd skatt!');return}if(nearest&&dist<4.2){$('nearby').textContent='✨ '+nearest.name+' — tryck på den!';$('nearby').classList.add('show');$('interact').classList.remove('show');lookPointer=nearest}else{$('nearby').classList.remove('show');$('interact').classList.remove('show');lookPointer=null}}
+function move(dt){const speed=keys.fast?7:4.3;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let dir=new THREE.Vector3();if(keys.forward)dir.add(forward);if(keys.back)dir.sub(forward);if(keys.right)dir.add(right);if(keys.left)dir.sub(right);if(dir.lengthSq())dir.normalize().multiplyScalar(speed*dt);const nx=THREE.MathUtils.clamp(camera.position.x+dir.x,-13,13),nz=THREE.MathUtils.clamp(camera.position.z+dir.z,-34,14);camera.position.x=nx;camera.position.z=nz;const stairX=camera.position.x,stairZ=camera.position.z;const onStairs=stairX>-3.35&&stairX<-1.65&&stairZ<-28.0&&stairZ>-31.3;if(onStairs){camera.position.y=1.65+THREE.MathUtils.clamp((-stairZ-28.0)/3.3,0,1)*2.25;castleFloor=camera.position.y>3.45?1:0;}else if(castleFloor===1&&stairZ>-28.2){castleFloor=0;camera.position.y=1.65;}else camera.position.y=castleFloor===1?4.05:1.65;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;nearCheck()}
+function updateDayNight(t){if(!started)return;const elapsed=t-dayNightStart;const phase=(elapsed%240)/240;const dusk=THREE.MathUtils.smoothstep(phase,.48,.68);const night=THREE.MathUtils.smoothstep(phase,.68,.82);const dawn=THREE.MathUtils.smoothstep(phase,.02,.16);const nightAmount=night*(1-dawn);const skyDay=new THREE.Color('#65518f'),skyDusk=new THREE.Color('#d9789a'),skyNight=new THREE.Color('#111a48');let sky=skyDay.clone().lerp(skyDusk,dusk).lerp(skyNight,nightAmount);scene.background.copy(sky);scene.fog.color.copy(sky.clone().lerp(new THREE.Color('#a58ab4'),.18));ambientLight.intensity=2.1-nightAmount*1.15;ambientLight.color.set(nightAmount>.5?'#9ca9ed':'#d8caff');sunLight.intensity=2.5*(1-nightAmount)-dusk*.65;moonLight.intensity=nightAmount*.85;nightStars.forEach(st=>st.visible=nightAmount>.45);moonBall.visible=nightAmount>.25;sunBall.visible=nightAmount<.9;if(phase>.62&&!parentsArrived){parentsArrived=true;parentFigures.forEach(g=>g.visible=true);say('Det börjar bli kväll i lekparken. Titta! Mamma och pappa har kommit för att hämta Emilia och Aleksi. Nu är det snart dags att åka hem efter en fin dag.');toast('🌙 Mamma och pappa har kommit! Emilia och Aleksi ska snart åka hem.');}if(parentsArrived&&parentFigures.length){parentFigures.forEach((g,i)=>{g.position.z=-1.7+Math.min(1.2,Math.max(0,elapsed-150)*.025);g.rotation.y=Math.sin(t*.8+i)*.08;});}}
+function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05);const t=clock.elapsedTime;updateDayNight(t);animations.forEach(fn=>{if(typeof fn==='function')fn(t)});friends.forEach(f=>{if(!f||!f.group)return;const d=Math.hypot(camera.position.x-f.group.position.x,camera.position.z-f.group.position.z);const near=started&&d<2.8;if(near&&!f.wasNear){f.reactUntil=t+1.6;f.wasNear=true;if(soundOn&&Math.random()<.16)say(({deer:'Titta, ett litet rådjur!',fox:'Hej, lilla räv!',hedgehog:'Vilken söt igelkott!',owl:'Hej, kloka uggla!',duck:'Kvack kvack, lilla anka!',frog:'Kväk kväk, lilla groda!',squirrel:'Hej, lilla ekorre!',turtle:'Där är en liten sköldpadda!',raccoon:'Hej, lilla tvättbjörn!'})[f.kind]||'Hej, lilla kanin!')}if(!near)f.wasNear=false;const hopping=t*5+(f.baseX||0)*2;f.group.position.y=(near?Math.abs(Math.sin(hopping))*0.22:Math.abs(Math.sin(hopping*.65))*0.07);if(near&&t<(f.reactUntil||0)){const dx=f.group.position.x-camera.position.x,dz=f.group.position.z-camera.position.z,len=Math.hypot(dx,dz)||1;f.group.position.x+=(dx/len)*dt*.5;f.group.position.z+=(dz/len)*dt*.5;}else{f.group.position.x+=(f.baseX-f.group.position.x)*Math.min(1,dt*.7);f.group.position.z+=(f.baseZ-f.group.position.z)*Math.min(1,dt*.7)}});if(started&&!activePlace&&!rideState)move(dt);if(rideState)updateRide(t);renderer.render(scene,camera)}
+function begin(){if(started)return;started=true;dayNightStart=clock.elapsedTime;$('start').style.display='none';startAmbientAudio();say('Välkommen till Magiska Lekparken! Du kan gå vart du vill. Gå nära saker och tryck direkt på dem för att leka!');if(innerWidth>850){$('help').textContent='Pilar/WASD = gå · Dra = titta · E = lek · Leta efter glittrande skatter!';$('hint').textContent='Dra med musen för att titta runt';}}
+$('startBtn').onclick=()=>{begin();document.body.focus({preventScroll:true});renderer.domElement.setAttribute('tabindex','0');try{renderer.domElement.focus({preventScroll:true})}catch{}};$('interact').onclick=()=>{if(lookPointer)openPlace(lookPointer)};$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊':'🔇';if(!soundOn){if('speechSynthesis'in window)speechSynthesis.cancel();stopAmbientAudio()}else if(started)startAmbientAudio()};
+buildWorld();
+// Tap a visible object directly: no separate LEK button required.
+const tapRaycaster=new THREE.Raycaster();const tapNdc=new THREE.Vector2();let tapStart=null;
+renderer.domElement.addEventListener('pointerdown',e=>{tapStart={x:e.clientX,y:e.clientY,id:e.pointerId};},{passive:true});
+renderer.domElement.addEventListener('pointerup',e=>{if(!started||activePlace||rideState||!tapStart||tapStart.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);tapStart=null;if(moved>12)return;const rect=renderer.domElement.getBoundingClientRect();tapNdc.x=((e.clientX-rect.left)/rect.width)*2-1;tapNdc.y=-((e.clientY-rect.top)/rect.height)*2+1;tapRaycaster.setFromCamera(tapNdc,camera);const hits=tapRaycaster.intersectObjects(scene.children,true);let place=null,friend=null,treasure=null;for(const hit of hits){let o=hit.object;while(o){if(!place&&o.userData.interactivePlace)place=o.userData.interactivePlace;if(!friend&&o.userData.interactiveFriend)friend=o.userData.interactiveFriend;if(!treasure&&o.userData.interactiveTreasure)treasure=o.userData.interactiveTreasure;o=o.parent;}if(place||friend||treasure)break;}if(place){const d=Math.hypot(camera.position.x-place.x,camera.position.z-place.z);if(d>6.2){toast('Gå lite närmare '+place.name+' först!');say('Gå lite närmare så kan du leka!');return;}directInteract(place);return;}if(treasure&&!treasure.found){const d=Math.hypot(camera.position.x-treasure.x,camera.position.z-treasure.z);if(d>4.5){toast('Gå närmare den glittrande skattkistan!');return;}treasure.found=true;treasure.group.userData.found=true;treasure.group.visible=false;stars++;$('stars').textContent=stars;toast('✨ Skattkistan öppnas! +1 stjärna');say('Hurra! Du hittade en glittrande skatt!');return;}if(friend){const d=Math.hypot(camera.position.x-friend.group.position.x,camera.position.z-friend.group.position.z);if(d>5){toast('Gå lite närmare djuret först!');return;}friend.reactUntil=clock.elapsedTime+3;friend.wasNear=true;friend.group.rotation.y=Math.atan2(camera.position.x-friend.group.position.x,camera.position.z-friend.group.position.z);const names={deer:'Titta, ett litet rådjur!',fox:'Hej, lilla räv!',hedgehog:'Vilken söt igelkott!',owl:'Hej, kloka uggla!',duck:'Kvack kvack, lilla anka!',frog:'Kväk kväk, lilla groda!',squirrel:'Hej, lilla ekorre!',turtle:'Där är en liten sköldpadda!',raccoon:'Hej, lilla tvättbjörn!',bunny:'Hej, lilla kanin!'};const msg=names[friend.kind]||'Hej, lilla vän!';toast(msg+' 💖');say(msg);}} ,{passive:true});
+function directInteract(p){
+ if(['slide','swing','carousel','trampoline','wheel'].includes(p.id)){
+  const lines={slide:'Swooosh! Håll i dig, nu susar vi nerför den långa magiska rutschkanan!',swing:'Nu gungar vi mjukt fram och tillbaka!',carousel:'Jippie! Nu snurrar vi runt på karusellen!',trampoline:'Boing! Nu hoppar du högt mot molnen!',wheel:'Nu åker vi sakta upp över festivalen i pariserhjulet!'};
+  toast(lines[p.id]);say(lines[p.id]);if(!p.done){p.done=true;stars++;$('stars').textContent=stars;}startRide(p.id,p);return;
+ }
+ if(p.id==='castle'){
+  if(castleController)castleController.enter();
+  castleReturn={x:camera.position.x,y:1.65,z:camera.position.z,yaw,pitch};castleFloor=0;
+  camera.position.set(0,1.65,-27.65);yaw=0;pitch=0;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  toast('🏰 Dörrarna öppnas! Välkommen in i det rymliga, magiska slottet. Gå framåt för att utforska och följ trappan upp till sovrummet.');say('Välkommen in i slottet! Följ de glittrande trappstegen upp till sagosovrummet.');return;
+ }
+ if(p.id==='garden'){toast('🌷 Blommorna börjar glittra när du kommer nära!');say('Titta så fint blommorna växer!');return;}
+ if(p.id==='train'){toast('🚂 Tuff tuff! Följ tåget längs spåret!');say('Tuut tuut! Det magiska tåget tuffar runt festivalen.');return;}
+ toast(p.name+' glittrar när du rör vid den!');say(p.desc||'Vad spännande!');if(!p.done){p.done=true;stars++;$('stars').textContent=stars;}
+}
+
+// Robust input system: direct button handlers + document-level pointer handling.
+const clearMovement=()=>{keys.forward=keys.back=keys.left=keys.right=keys.fast=false;document.querySelectorAll('[data-move]').forEach(b=>{if(b._moveTimer){clearInterval(b._moveTimer);b._moveTimer=null;}});dragging=false;};
+function stepMove(k,amount=.65){
+  if(!started||activePlace||rideState||!camera)return;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const dir=k==='forward'?forward:k==='back'?forward.clone().negate():k==='right'?right:right.clone().negate();
+  camera.position.x=THREE.MathUtils.clamp(camera.position.x+dir.x*amount,-13,13);
+  camera.position.z=THREE.MathUtils.clamp(camera.position.z+dir.z*amount,-34,14);
+  camera.position.y=castleFloor===1?4.85:1.65;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  nearCheck();
+}
+function startMoveButton(b){
+  const k=b.dataset.move;
+  if(!started||activePlace||rideState)return;
+  stepMove(k,.65);keys[k]=true;
+  if(b._moveTimer)clearInterval(b._moveTimer);
+  b._moveTimer=setInterval(()=>stepMove(k,.18),45);
+}
+function stopMoveButton(b){if(!b)return;keys[b.dataset.move]=false;if(b._moveTimer){clearInterval(b._moveTimer);b._moveTimer=null;}}
+// Bind directly as well as delegating, to avoid missed events on touch tablets.
+document.querySelectorAll('[data-move]').forEach(b=>{
+  b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();startMoveButton(b)},{passive:false});
+  b.addEventListener('touchend',e=>{e.preventDefault();stopMoveButton(b)},{passive:false});
+  b.addEventListener('touchcancel',()=>stopMoveButton(b));
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startMoveButton(b);try{b.setPointerCapture(e.pointerId)}catch{}},{passive:false});
+  b.addEventListener('pointerup',e=>{e.preventDefault();stopMoveButton(b)},{passive:false});
+  b.addEventListener('pointercancel',()=>stopMoveButton(b));
+  b.addEventListener('lostpointercapture',()=>stopMoveButton(b));
+  b.addEventListener('click',e=>{e.preventDefault();stepMove(b.dataset.move,.9)});
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+});
+const keyMap={arrowup:'forward',w:'forward',arrowdown:'back',s:'back',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
+document.addEventListener('keydown',e=>{if(!started)return;const k=(e.key||'').toLowerCase();if(keyMap[k]&&!activePlace){e.preventDefault();keys[keyMap[k]]=true;}if(k==='shift')keys.fast=true;},{capture:true});
+document.addEventListener('keyup',e=>{const k=(e.key||'').toLowerCase();if(keyMap[k])keys[keyMap[k]]=false;if(k==='shift')keys.fast=false;},{capture:true});
+window.addEventListener('blur',clearMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMovement();});
+// Drag anywhere on the world to look around; ignore all interface buttons.
+function isInterfaceTarget(t){return t instanceof Element && !!t.closest('button,.modal,.start-card');}
+document.addEventListener('pointerdown',e=>{if(!started||activePlace||isInterfaceTarget(e.target))return;dragging=true;lastX=e.clientX;lastY=e.clientY;},{capture:true,passive:true});
+document.addEventListener('pointermove',e=>{if(!dragging||!started||activePlace||!camera)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-.8,.8);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;},{capture:true,passive:true});
+document.addEventListener('pointerup',()=>{dragging=false;document.querySelectorAll('[data-move]').forEach(stopMoveButton);},{capture:true});
+document.addEventListener('pointercancel',()=>{dragging=false;clearMovement();},{capture:true});
+// Legacy touch fallback for Android browsers that fail to dispatch PointerEvents reliably.
+document.addEventListener('touchstart',e=>{if(!started||activePlace||isInterfaceTarget(e.target))return;const t=e.touches&&e.touches[0];if(t){dragging=true;lastX=t.clientX;lastY=t.clientY;}},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{if(!dragging||!started||activePlace||!camera)return;const t=e.touches&&e.touches[0];if(!t)return;const dx=t.clientX-lastX,dy=t.clientY-lastY;lastX=t.clientX;lastY=t.clientY;yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-.8,.8);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;},{passive:true,capture:true});
+document.addEventListener('touchend',()=>{dragging=false;document.querySelectorAll('[data-move]').forEach(stopMoveButton);},{passive:true,capture:true});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});animate();
+}
+// Load Three.js with a fallback CDN. A failed CDN must not leave the player staring at a blank turquoise screen.
+(function loadThree(){
+ const sources=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
+ let i=0;
+ function next(){
+  if(i>=sources.length){
+   const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#302064;color:#fff8df;text-align:center;font: bold 20px system-ui';
+   msg.innerHTML='<div><div style="font-size:64px">🌈</div><h2>Magiska Lekparken laddas inte</h2><p>3D-motorn kunde inte hämtas. Kontrollera internetanslutningen och öppna HTML-filen i Chrome eller Edge, inte i en inbyggd förhandsvisning.</p><button onclick="location.reload()" style="padding:14px 22px;border-radius:14px;border:0;background:#ffdf75;color:#302064;font-weight:bold">Försök igen</button></div>';
+   document.body.appendChild(msg);return;
+  }
+  const sc=document.createElement('script');sc.src=sources[i++];sc.onload=()=>{try{launchGame()}catch(e){console.error('Fel när spelet startade:',e);showError(e)}};sc.onerror=next;document.head.appendChild(sc);
+ }
+ function showError(e){const msg=document.createElement('div');msg.style.cssText='position:fixed;inset:0;z-index:99;background:#302064;color:#fff8df;padding:28px;font:18px system-ui';msg.innerHTML='<h2>Något gick fel när lekparken startade</h2><p>'+String(e.message||e)+'</p><p>Öppna utvecklarkonsolen för mer information.</p>';document.body.appendChild(msg)}
+ next();
+})();
+</script><script>if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline-stöd kunde inte aktiveras:',e)));}</script></body></html>
