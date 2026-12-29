@@ -1,0 +1,73 @@
+name: Browser smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  chrome-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local web server
+        run: |
+          python3 -m http.server 4173 --directory . > /tmp/magiska-server.log 2>&1 &
+          echo $! > /tmp/magiska-server.pid
+          for i in {1..20}; do
+            curl -fsS http://127.0.0.1:4173/Magiska-Lekparken-Chrome.html >/dev/null && break
+            sleep 1
+          done
+      - name: Launch game in headless Chrome and capture screenshot
+        run: |
+          mkdir -p artifacts
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'] });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+            const errors = [];
+            page.on('pageerror', e => errors.push(e.stack || e.message));
+            await page.goto('http://127.0.0.1:4173/Magiska-Lekparken-Chrome.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+            await page.waitForTimeout(10000);
+            const state = await page.evaluate(() => {
+              const canvas = document.querySelector('#game canvas');
+              const loading = document.querySelector('#loading-message');
+              const runtimeError = document.querySelector('#runtime-error');
+              return {
+                title: document.title,
+                canvasExists: !!canvas,
+                canvasWidth: canvas?.width || 0,
+                canvasHeight: canvas?.height || 0,
+                loadingVisible: !!loading && getComputedStyle(loading).display !== 'none',
+                runtimeError: runtimeError?.innerText || '',
+                bodyText: document.body.innerText.slice(0, 500)
+              };
+            });
+            await page.screenshot({ path: 'artifacts/magiska-lekparken.png', fullPage: false });
+            require('fs').writeFileSync('artifacts/browser-test-report.json', JSON.stringify({ state, pageErrors: errors }, null, 2));
+            console.log(JSON.stringify({ state, pageErrors: errors }, null, 2));
+            await browser.close();
+            if (!state.canvasExists || state.canvasWidth < 100 || state.canvasHeight < 100) throw new Error('3D canvas did not initialize.');
+            if (state.loadingVisible) throw new Error('Game stayed on the loading screen.');
+            if (state.runtimeError) throw new Error('Runtime error overlay appeared: ' + state.runtimeError);
+            if (errors.length) throw new Error('Uncaught browser errors: ' + errors.join('\n'));
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
+      - name: Upload screenshot and browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: magiska-lekparken-browser-test
+          path: artifacts/
+          if-no-files-found: warn
