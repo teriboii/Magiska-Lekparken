@@ -487,7 +487,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 }
 // Load Three.js with a fallback CDN. // Visa laddningsstatus direkt och byt CDN om en anslutning fastnar.
 (function loadThree(){
- const sources=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
+ const sources=['./vendor/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r159/three.min.js','https://unpkg.com/three@0.159.0/build/three.min.js','https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js'];
  let i=0, launched=false, loaderTimer=null;
  const msg=document.createElement('div');msg.id='loading-message';msg.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#302064;color:#fff8df;text-align:center;font: bold 20px system-ui';
  msg.innerHTML='<div><div style="font-size:64px">✨</div><h2>Magiska Lekparken vaknar…</h2><p>Hämtar den magiska 3D-världen.</p></div>';document.body.appendChild(msg);
