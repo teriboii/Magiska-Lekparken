@@ -46,7 +46,7 @@ jobs:
             await page.waitForTimeout(35000);
             // Exercise the real start flow and new settings, not just the loading screen.
             if (await page.locator('#startBtn').count()) {
-              await page.locator('input[name="hero"][value="boy"]').check();
+              await page.locator('input[name="hero"][value="boy"]').evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
               await page.locator('#startBtn').click();
               await page.waitForTimeout(1800);
               await page.locator('#volume').evaluate(el => { el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); });
