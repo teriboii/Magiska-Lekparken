@@ -509,7 +509,19 @@ function createBumperCars(g){
  }
  g.userData.bumperCars=cars;
  // Independent oval / sweeping routes with different phases and speeds, rather than a single follow-the-leader line.
- animations.push(t=>cars.forEach(o=>{if(o.selected)return;const u=t*o.speed+o.phase;let x,z,dx,dz;if(o.route===0){x=Math.sin(u)*5.15;z=Math.cos(u*.78)*3.95;dx=Math.cos(u)*5.15;dz=-Math.sin(u*.78)*3.95*.78;}else if(o.route===1){x=Math.sin(u*.73+1.4)*3.75;z=Math.sin(u+2.2)*4.15;dx=Math.cos(u*.73+1.4)*3.75*.73;dz=Math.cos(u+2.2)*4.15;}else if(o.route===2){x=Math.cos(u*.86+2)*5;z=Math.sin(u*.62+1)*2.65;dx=-Math.sin(u*.86+2)*5*.86;dz=Math.cos(u*.62+1)*2.65*.62;}else{x=Math.sin(u+3)*2.4+Math.sin(u*.55)*2.3;z=Math.cos(u*.8+1)*4.25;dx=Math.cos(u+3)*2.4+Math.cos(u*.55)*1.265;dz=-Math.sin(u*.8+1)*4.25*.8;}o.car.position.x=x;o.car.position.z=z;o.car.rotation.y=Math.atan2(dx,dz);o.wheels.forEach(w=>w.rotation.x+=.04)}));
+ animations.push(t=>{
+  // Autonomous cars follow independent routes, then resolve car-to-car overlap.
+  cars.forEach(o=>{if(o.selected)return;const u=t*o.speed+o.phase;let x,z,dx,dz;if(o.route===0){x=Math.sin(u)*5.15;z=Math.cos(u*.78)*3.95;dx=Math.cos(u)*5.15;dz=-Math.sin(u*.78)*3.95*.78;}else if(o.route===1){x=Math.sin(u*.73+1.4)*3.75;z=Math.sin(u+2.2)*4.15;dx=Math.cos(u*.73+1.4)*3.75*.73;dz=Math.cos(u+2.2)*4.15;}else if(o.route===2){x=Math.cos(u*.86+2)*5;z=Math.sin(u*.62+1)*2.65;dx=-Math.sin(u*.86+2)*5*.86;dz=Math.cos(u*.62+1)*2.65*.62;}else{x=Math.sin(u+3)*2.4+Math.sin(u*.55)*2.3;z=Math.cos(u*.8+1)*4.25;dx=Math.cos(u+3)*2.4+Math.cos(u*.55)*1.265;dz=-Math.sin(u*.8+1)*4.25*.8;}o.car.position.x=x;o.car.position.z=z;o.car.rotation.y=Math.atan2(dx,dz);o.wheels.forEach(w=>w.rotation.x+=.04)});
+  // Soft collision response: cars cannot occupy the same space, including the player's car.
+  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){
+   const a=cars[i].car.position,b=cars[j].car.position,dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),min=1.28;
+   if(d<min){const nx=d>.001?dx/d:(i%2?1:-1),nz=d>.001?dz/d:0,push=(min-d)*.52;
+    if(!cars[i].selected){a.x-=nx*push;a.z-=nz*push}
+    if(!cars[j].selected){b.x+=nx*push;b.z+=nz*push}
+   }
+  }
+  cars.forEach(o=>{o.car.position.x=THREE.MathUtils.clamp(o.car.position.x,-5.35,5.35);o.car.position.z=THREE.MathUtils.clamp(o.car.position.z,-4.35,4.35)});
+});
 }
 function addFantasyLandmarks(){
  // Soft green hills form a natural Nordic park backdrop.
@@ -652,7 +664,7 @@ function updateRide(t){
    const accel=(keys.forward?1:0)-(keys.back?1:0);
    r.velocity=THREE.MathUtils.clamp((r.velocity||0)+accel*dt*5,-2.5,5.5);
    r.velocity*=Math.pow(.985,dt*60);
-   const steer=(keys.right?1:0)-(keys.left?1:0);
+   const steer=(keys.left?1:0)-(keys.right?1:0); // inverted so right input turns the car right
    if(Math.abs(r.velocity)>.05)o.car.rotation.y+=steer*dt*(1.15+Math.min(1,Math.abs(r.velocity)*.15))*Math.sign(r.velocity||1);
    const dirX=Math.sin(o.car.rotation.y),dirZ=Math.cos(o.car.rotation.y);
    o.car.position.x=THREE.MathUtils.clamp(o.car.position.x+dirX*r.velocity*dt,-5.35,5.35);
