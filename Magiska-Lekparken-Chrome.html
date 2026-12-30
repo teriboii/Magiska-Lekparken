@@ -762,7 +762,8 @@ function stepMove(k,amount=.65){
 }
 function startMoveButton(b){
   const k=b.dataset.move;
-  if(!started||activePlace||rideState)return;
+  if(!started||activePlace||(rideState&&rideState.type!=='bumperCars'))return;
+  if(rideState&&rideState.type==='bumperCars'){keys[k]=true;return;}
   stepMove(k,.65);keys[k]=true;
   if(b._moveTimer)clearInterval(b._moveTimer);
   b._moveTimer=setInterval(()=>stepMove(k,.18),45);
