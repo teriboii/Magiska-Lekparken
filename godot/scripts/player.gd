@@ -10,6 +10,7 @@ var camera_pivot: Node3D
 var camera: Camera3D
 var body_visual: MeshInstance3D
 var first_person := false
+var jump_requested := false
 var look_sensitivity := 0.006
 
 func _ready() -> void:
@@ -81,11 +82,15 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	else:
 		velocity.y = -0.15
-		if Input.is_action_just_pressed("jump"):
+		if Input.is_action_just_pressed("jump") or jump_requested:
 			velocity.y = jump_velocity
+			jump_requested = false
 	if direction.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 8.0)
 	move_and_slide()
 
 func set_touch_direction(direction: Vector2) -> void:
 	touch_direction = direction
+
+func request_jump() -> void:
+	jump_requested = true
