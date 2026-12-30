@@ -13,7 +13,9 @@ var first_person := false
 var jump_requested := false
 var hero_visual: Node3D
 var hero_kind := "girl"
-var look_sensitivity := 0.006
+var look_sensitivity := 0.0025
+var camera_yaw := 0.0
+var camera_pitch := deg_to_rad(-22.0)
 
 func _ready() -> void:
 	name = "Player"
@@ -30,7 +32,8 @@ func _ready() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
 	camera_pivot.position = Vector3(0, 1.5, 0)
-	camera_pivot.rotation_degrees.x = -22.0
+	camera_pivot.rotation.x = camera_pitch
+	camera_pivot.rotation.y = camera_yaw
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
@@ -42,11 +45,11 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
-		camera_pivot.rotation.y -= event.relative.x * look_sensitivity
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-55), deg_to_rad(20))
+		camera_yaw -= event.relative.x * look_sensitivity
+		camera_pitch = clampf(camera_pitch - event.relative.y * look_sensitivity, deg_to_rad(-55), deg_to_rad(15))
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		camera_pivot.rotation.y -= event.relative.x * look_sensitivity
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-55), deg_to_rad(20))
+		camera_yaw -= event.relative.x * look_sensitivity
+		camera_pitch = clampf(camera_pitch - event.relative.y * look_sensitivity, deg_to_rad(-55), deg_to_rad(15))
 
 func set_view_mode(mode: String) -> void:
 	first_person = mode == "first"
@@ -63,12 +66,17 @@ func _physics_process(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if touch_direction.length() > 0.1:
 		input_vector = touch_direction.normalized()
-	var camera_basis := camera_pivot.global_transform.basis
-	var direction := (camera_basis.x * input_vector.x + camera_basis.z * input_vector.y)
-	direction.y = 0.0
-	direction = direction.normalized()
-	velocity.x = move_toward(velocity.x, direction.x * walk_speed, acceleration * delta)
-	velocity.z = move_toward(velocity.z, direction.z * walk_speed, acceleration * delta)
+	# Keep camera yaw independent from the character's turning to avoid feedback-spin.
+	camera_pivot.rotation.y = wrapf(camera_yaw - rotation.y, -PI, PI)
+	camera_pivot.rotation.x = camera_pitch
+	var forward := Vector3(sin(camera_yaw), 0.0, cos(camera_yaw))
+	var right := Vector3(forward.z, 0.0, -forward.x)
+	var direction := (right * input_vector.x + forward * input_vector.y).normalized()
+	var target_x := direction.x * walk_speed
+	var target_z := direction.z * walk_speed
+	var blend := clampf(acceleration * delta, 0.0, 1.0)
+	velocity.x = lerpf(velocity.x, target_x, blend)
+	velocity.z = lerpf(velocity.z, target_z, blend)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
@@ -77,7 +85,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			jump_requested = false
 	if direction.length() > 0.1:
-		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 8.0)
+		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), clampf(delta * 5.0, 0.0, 1.0))
 	move_and_slide()
 
 func set_touch_direction(direction: Vector2) -> void:
