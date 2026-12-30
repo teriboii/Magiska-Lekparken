@@ -21,6 +21,7 @@ func _ready() -> void:
 	_build_extended_park()
 	_build_player()
 	_build_hud()
+	player.set_physics_process(false)
 	_create_collectibles()
 
 func _process(delta: float) -> void:
@@ -210,6 +211,7 @@ func _build_hud() -> void:
 	interact_button.focus_mode = Control.FOCUS_NONE
 	interact_button.pressed.connect(_trigger_interaction)
 	layer.add_child(interact_button)
+	_build_start_menu(layer)
 
 func _add_touch_button(parent: GridContainer, caption: String, direction: Vector2) -> void:
 	var button := Button.new()
@@ -552,6 +554,9 @@ var moon_light: DirectionalLight3D
 var view_mode := "third"
 var collected_keys: Array[String] = []
 var save_config := ConfigFile.new()
+var game_started := false
+var start_menu: Control
+var selected_hero := "Emilia"
 var sky_material_ref: ProceduralSkyMaterial
 
 func _build_extended_park() -> void:
@@ -1046,3 +1051,67 @@ func _save_progress() -> void:
 	save_config.set_value("progress", "coins", coins)
 	save_config.set_value("progress", "collected", collected_keys)
 	save_config.save("user://magiska_lekparken.cfg")
+
+
+func _build_start_menu(layer: CanvasLayer) -> void:
+	var dim := ColorRect.new()
+	dim.name = "StartDim"
+	dim.color = Color(0.06, 0.04, 0.14, 0.78)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	start_menu = PanelContainer.new()
+	start_menu.name = "StartMenu"
+	start_menu.set_anchors_preset(Control.PRESET_CENTER)
+	start_menu.offset_left = -260
+	start_menu.offset_top = -230
+	start_menu.offset_right = 260
+	start_menu.offset_bottom = 230
+	start_menu.custom_minimum_size = Vector2(520, 460)
+	dim.add_child(start_menu)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	start_menu.add_child(column)
+	var title := Label.new()
+	title.text = "✨ MAGISKA LEKPARKEN ✨"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	column.add_child(title)
+	var intro := Label.new()
+	intro.text = "Välkommen, lilla äventyrare! Välj din figur och upptäck den magiska parken."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro.add_theme_font_size_override("font_size", 17)
+	column.add_child(intro)
+	var emilia := Button.new()
+	emilia.text = "👧 Emilia – den modiga upptäckaren"
+	emilia.custom_minimum_size = Vector2(0, 54)
+	emilia.pressed.connect(func():
+		selected_hero = "Emilia"
+		player.set_hero("girl")
+	)
+	column.add_child(emilia)
+	var aleksi := Button.new()
+	aleksi.text = "👦 Aleksi – den nyfikna äventyraren"
+	aleksi.custom_minimum_size = Vector2(0, 54)
+	aleksi.pressed.connect(func():
+		selected_hero = "Aleksi"
+		player.set_hero("boy")
+	)
+	column.add_child(aleksi)
+	var start := Button.new()
+	start.text = "BÖRJA ÄVENTYRET!"
+	start.custom_minimum_size = Vector2(0, 64)
+	start.add_theme_font_size_override("font_size", 22)
+	start.pressed.connect(func():
+		game_started = true
+		player.set_physics_process(true)
+		dim.queue_free()
+		status_label.text = "Du spelar som %s. Leta efter stjärnor och skattkistor! ✨" % selected_hero
+	)
+	column.add_child(start)
+	var hint := Label.new()
+	hint.text = "Dra på skärmen för att titta runt • Gå nära saker och tryck INTERAGERA"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 14)
+	column.add_child(hint)
