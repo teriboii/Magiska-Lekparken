@@ -31,11 +31,9 @@ func _ready() -> void:
 
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
+	camera_pivot.position = Vector3(0, 1.5, 0)
+	camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
 	add_child(camera_pivot)
-	camera_pivot.top_level = true
-	camera_pivot.global_position = global_position + Vector3(0, 1.5, 0)
-	camera_pivot.rotation.x = camera_pitch
-	camera_pivot.rotation.y = camera_yaw
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
 	camera.position = Vector3(0, 1.1, 4.2)
@@ -55,10 +53,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_view_mode(mode: String) -> void:
 	first_person = mode == "first"
 	if first_person:
-		camera_pivot.global_position = global_position + Vector3(0, 1.55, 0)
+		camera_pivot.position = Vector3(0, 1.55, 0)
 		camera.position = Vector3(0, 0.05, -0.18)
 	else:
-		camera_pivot.global_position = global_position + Vector3(0, 1.5, 0)
+		camera_pivot.position = Vector3(0, 1.5, 0)
 		camera.position = Vector3(0, 1.1, 4.2)
 	if is_instance_valid(hero_visual):
 		hero_visual.visible = not first_person
@@ -67,12 +65,12 @@ func _physics_process(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if touch_direction.length() > 0.1:
 		input_vector = touch_direction.normalized()
-	# The camera pivot is top-level, so player turning cannot feed back into camera yaw.
-	camera_pivot.global_position = global_position + Vector3(0, 1.55 if first_person else 1.5, 0)
-	camera_pivot.rotation.y = camera_yaw
-	camera_pivot.rotation.x = camera_pitch
-	var forward := Vector3(sin(camera_yaw), 0.0, cos(camera_yaw))
-	var right := Vector3(forward.z, 0.0, -forward.x)
+	# Pivot follows player position only. The physics root never rotates, so camera yaw cannot oscillate.
+	camera_pivot.position = Vector3(0, 1.55 if first_person else 1.5, 0)
+	camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
+	# Godot cameras look along local -Z; movement follows the visible camera direction.
+	var forward := Vector3(-sin(camera_yaw), 0.0, -cos(camera_yaw))
+	var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw) * -1.0)
 	var direction := (right * input_vector.x + forward * input_vector.y).normalized()
 	var target_x := direction.x * walk_speed
 	var target_z := direction.z * walk_speed
