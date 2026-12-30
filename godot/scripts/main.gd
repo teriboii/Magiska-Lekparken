@@ -33,9 +33,6 @@ func _process(delta: float) -> void:
 	if is_instance_valid(train_node):
 		var train_angle := world_time * 0.12
 		train_node.position = Vector3(cos(train_angle) * 37.0, 0.45, sin(train_angle) * 31.0 - 4.0)
-	if is_instance_valid(sun_light):
-		var daylight := 0.72 + 0.28 * sin(world_time * 0.035)
-		sun_light.light_energy = maxf(0.35, daylight * 1.15)
 	for collectible in collectibles:
 		if is_instance_valid(collectible):
 			collectible.rotation.y += delta * 1.2
@@ -1301,11 +1298,20 @@ func _create_night_sky() -> void:
 
 func _update_extended_world(delta: float) -> void:
 	extended_time += delta
-	var night_amount := maxf(0.0, (sin(extended_time * TAU / 420.0 - PI / 2.0) + 1.0) * 0.5)
+	var night_amount := (sin(extended_time * TAU / 420.0 - PI / 2.0) + 1.0) * 0.5
+	# Keep the park readable all night: never turn off the daylight or ambient fill.
+	# Earlier lighting updates competed with this cycle and could make the whole scene look black.
 	if is_instance_valid(sun_light):
-		sun_light.light_energy = 1.15 * (1.0 - night_amount * 0.72)
+		sun_light.light_energy = lerpf(1.15, 0.72, night_amount)
 	if is_instance_valid(moon_light):
-		moon_light.light_energy = night_amount * 0.75
+		moon_light.light_energy = lerpf(0.0, 0.42, night_amount)
+	var world := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world and world.environment:
+		world.environment.ambient_light_energy = lerpf(0.72, 0.58, night_amount)
+		if sky_material_ref:
+			sky_material_ref.sky_top_color = Color(0.12, 0.35, 0.72).lerp(Color(0.025, 0.045, 0.16), night_amount)
+			sky_material_ref.sky_horizon_color = Color(0.65, 0.82, 0.98).lerp(Color(0.12, 0.16, 0.32), night_amount)
+			world.environment.fog_light_color = Color(0.68, 0.79, 0.88).lerp(Color(0.12, 0.16, 0.28), night_amount)
 	for star in night_stars:
 		star.visible = night_amount > 0.58
 	if parents_group:
