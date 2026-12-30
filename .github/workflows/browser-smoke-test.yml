@@ -61,6 +61,12 @@ jobs:
               await page.waitForTimeout(1800);
               await page.locator('#volume').evaluate(el => { el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); });
               await page.locator('#viewToggle').evaluate(el => el.click());
+              await page.keyboard.down('ArrowUp');
+              await page.waitForTimeout(250);
+              await page.keyboard.up('ArrowUp');
+              await page.keyboard.press('Space');
+              await page.locator('#jump').click();
+              if (await page.locator('[data-move="forward"]').count()) await page.locator('[data-move="forward"]').click();
               await page.waitForTimeout(300);
             }
             const state = await page.evaluate(() => {
