@@ -21,6 +21,7 @@ func _ready() -> void:
 	_find_swedish_voice()
 	_build_park()
 	_build_extended_park()
+	_create_golden_manor_key()
 	_build_fairy_details()
 	_build_player()
 	_build_hud()
@@ -432,6 +433,30 @@ func _create_haunted_manor(pos: Vector3) -> void:
 	sign_label.pixel_size = 0.008
 	house.add_child(sign_label)
 
+func _create_golden_manor_key() -> void:
+	if collected_keys.has("Nyckel_Spokherrgarden"):
+		return
+	var key_root := Node3D.new()
+	key_root.name = "GylleneNyckeln"
+	key_root.position = Vector3(-23.5, 0.9, -25.0)
+	add_child(key_root)
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.22
+	ring_mesh.outer_radius = 0.32
+	ring.mesh = ring_mesh
+	ring.rotation.x = PI / 2.0
+	ring.material_override = _material(Color(1.0, 0.75, 0.12))
+	key_root.add_child(ring)
+	var shaft := _add_local_box(key_root, "KeyShaft", Vector3(0.35, 0, 0), Vector3(0.65, 0.12, 0.12), Color(1.0, 0.75, 0.12))
+	var tooth := _add_local_box(key_root, "KeyTooth", Vector3(0.58, -0.08, 0), Vector3(0.12, 0.2, 0.12), Color(1.0, 0.75, 0.12))
+	var sparkle := OmniLight3D.new()
+	sparkle.light_color = Color(1.0, 0.72, 0.18)
+	sparkle.light_energy = 0.8
+	sparkle.omni_range = 4.0
+	key_root.add_child(sparkle)
+	_register_interactable(key_root, "Den gyllene nyckeln", "manor_key")
+
 func _create_main_kiosk(pos: Vector3) -> void:
 	var kiosk := Node3D.new()
 	kiosk.name = "Godiskiosk"
@@ -519,15 +544,29 @@ func _interact_with(item: Dictionary) -> void:
 			status_label.text = "Vilken utsikt från pariserhjulet! 🎡"
 			coins += 1
 		"manor":
-			var stories := [
-				"Det knarrar! Kan du hitta den gyllene nyckeln?",
-				"Du lyser upp vägen. Leta efter en magisk stjärna!",
-				"Kistan öppnas! Du hittade en vänlig liten spökkompis!",
-				"Du klarade spökherrgårdens äventyr. Du är en snäll hjälte! ⭐"
-			]
-			status_label.text = stories[mini(story_step, stories.size() - 1)]
-			story_step = (story_step + 1) % stories.size()
-			coins += 1
+			if not collected_keys.has("Nyckel_Spokherrgarden"):
+				status_label.text = "Dörren är låst! Leta efter den gyllene nyckeln som glimmar nära herrgården. 🗝️"
+			elif not collected_keys.has("Spokvan_Hjalpt"):
+				status_label.text = "Nyckeln passar! Det lilla spöket verkar ledset. Tryck INTERAGERA igen för att trösta det. 👻💜"
+				_speak_swedish("Det lilla spöket är ledset. Var snäll och hjälp det!")
+				coins += 1
+				collected_keys.append("Spokvan_Hjalpt")
+				_save_progress()
+			else:
+				status_label.text = "Du hjälpte spöket och blev herrgårdens hedersgäst! Här får du 2 vänskapsmynt! ⭐"
+				coins += 2
+				_save_progress()
+		"manor_key":
+			if collected_keys.has("Nyckel_Spokherrgarden"):
+				status_label.text = "Du har redan hittat nyckeln! Gå till spökherrgården. 🗝️"
+			else:
+				collected_keys.append("Nyckel_Spokherrgarden")
+				coins += 2
+				status_label.text = "Du hittade den gyllene nyckeln! +2 mynt. Gå till spökherrgården och hjälp spöket. 🗝️✨"
+				var key_node := get_node_or_null("GylleneNyckeln")
+				if key_node:
+					key_node.queue_free()
+				_save_progress()
 		"kiosk":
 			status_label.text = "Välkommen till kiosken! Du har %d mynt. Välj något färgglatt! 🍭" % coins
 		"slide":
