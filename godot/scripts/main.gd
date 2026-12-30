@@ -12,6 +12,7 @@ var coins := 0
 var story_step := 0
 var prompt_label: Label
 var status_label: Label
+var quest_label: Label
 var sun_light: DirectionalLight3D
 
 func _ready() -> void:
@@ -150,6 +151,14 @@ func _build_hud() -> void:
 	status_label.position = Vector2(18, 92)
 	status_label.add_theme_font_size_override("font_size", 19)
 	layer.add_child(status_label)
+	quest_label = Label.new()
+	quest_label.name = "QuestProgress"
+	quest_label.position = Vector2(18, 124)
+	quest_label.custom_minimum_size = Vector2(320, 36)
+	quest_label.add_theme_font_size_override("font_size", 17)
+	quest_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
+	layer.add_child(quest_label)
+	_update_quest_hud()
 	prompt_label = Label.new()
 	prompt_label.text = "Utforska parken och leta stjärnor!"
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1321,6 +1330,14 @@ func _update_extended_world(delta: float) -> void:
 			_save_progress()
 			status_label.text = "Bokstaven %s – %s som i %s! 🔤" % [letter, letter, word]
 			_speak_swedish("Bokstaven %s. %s som i %s. Du hittade en bokstav!" % [letter, letter, word])
+			_update_quest_hud()
+			if _count_collected_letters() >= 6 and not collected_keys.has("Uppdrag_Bokstavsjakten_beloning"):
+				coins += 5
+				collected_keys.append("Uppdrag_Bokstavsjakten_beloning")
+				status_label.text = "Fantastiskt! Du hittade alla sex bokstäver och får 5 bonusmynt! 🌟"
+				_speak_swedish("Fantastiskt! Du hittade alla sex bokstäver. Du får fem bonusmynt!")
+				_save_progress()
+				_update_quest_hud()
 
 
 
@@ -1489,3 +1506,20 @@ func _end_ride() -> void:
 			camera_pivot.rotation = Vector3(deg_to_rad(-12.0), 0, 0)
 	if is_instance_valid(exit_ride_button):
 		exit_ride_button.visible = false
+
+
+func _count_collected_letters() -> int:
+	var count := 0
+	for letter in ["A", "B", "C", "D", "E", "F"]:
+		if collected_keys.has("Bokstav_" + letter):
+			count += 1
+	return count
+
+func _update_quest_hud() -> void:
+	if not is_instance_valid(quest_label):
+		return
+	var count := _count_collected_letters()
+	if count >= 6:
+		quest_label.text = "✅ Bokstavsjakten klar! Alla 6 bokstäver hittade"
+	else:
+		quest_label.text = "🔤 Uppdrag: hitta bokstäverna A–F (%d/6)" % count
