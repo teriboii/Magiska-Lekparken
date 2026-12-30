@@ -29,11 +29,18 @@ jobs:
         run: godot --headless --editor --path godot --quit
       - name: Verify main scene starts
         run: godot --headless --path godot --quit-after 5
+      - name: Install matching Godot web export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q "https://downloads.tuxfamily.org/godotengine/4.3/Godot_v4.3-stable_export_templates.tpz" -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
       - name: Export web build
         run: |
           cd godot
           mkdir -p build/web
           godot --headless --path . --export-release "Web" build/web/index.html
+          test -s build/web/index.html
           touch build/web/.nojekyll
       - name: Upload web artifact
         uses: actions/upload-pages-artifact@v3
