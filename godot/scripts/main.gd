@@ -364,11 +364,21 @@ func _create_collectibles() -> void:
 		collectibles.append(star)
 
 func _trigger_interaction() -> void:
-	Input.action_press("interact")
-	_interaction_release.call_deferred()
-
-func _interaction_release() -> void:
-	Input.action_release("interact")
+	if not is_instance_valid(player):
+		return
+	var nearest: Dictionary = {}
+	var nearest_distance := 5.0
+	for item in interactables:
+		var target: Node3D = item.node
+		if is_instance_valid(target):
+			var distance := player.global_position.distance_to(target.global_position)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest = item
+	if not nearest.is_empty():
+		_interact_with(nearest)
+	else:
+		status_label.text = "Gå närmare en attraktion för att interagera!"
 
 func _interact_with(item: Dictionary) -> void:
 	match str(item.kind):
