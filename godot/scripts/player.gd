@@ -11,23 +11,13 @@ var camera: Camera3D
 var body_visual: MeshInstance3D
 var first_person := false
 var jump_requested := false
+var hero_visual: Node3D
+var hero_kind := "girl"
 var look_sensitivity := 0.006
 
 func _ready() -> void:
 	name = "Player"
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.38
-	body_mesh.height = 1.65
-	var body := MeshInstance3D.new()
-	body_visual = body
-	body.name = "CharacterBodyVisual"
-	body.mesh = body_mesh
-	body.position.y = 0.92
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = Color(0.22, 0.48, 0.92)
-	body_material.roughness = 0.78
-	body.material_override = body_material
-	add_child(body)
+	_build_hero_visual()
 
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -65,8 +55,8 @@ func set_view_mode(mode: String) -> void:
 	else:
 		camera_pivot.position = Vector3(0, 1.45, 0)
 		camera.position = Vector3(0, 1.0, 5.8)
-	if is_instance_valid(body_visual):
-		body_visual.visible = not first_person
+	if is_instance_valid(hero_visual):
+		hero_visual.visible = not first_person
 
 func _physics_process(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -94,3 +84,70 @@ func set_touch_direction(direction: Vector2) -> void:
 
 func request_jump() -> void:
 	jump_requested = true
+
+
+func set_hero(kind: String) -> void:
+	hero_kind = kind
+	if is_instance_valid(hero_visual):
+		hero_visual.queue_free()
+	_build_hero_visual()
+
+func _build_hero_visual() -> void:
+	hero_visual = Node3D.new()
+	hero_visual.name = "HeroVisual"
+	add_child(hero_visual)
+	var skin := Color(0.91, 0.68, 0.49)
+	var shirt := Color(0.86, 0.24, 0.52) if hero_kind == "girl" else Color(0.2, 0.48, 0.82)
+	var hair := Color(0.82, 0.58, 0.22) if hero_kind == "girl" else Color(0.25, 0.15, 0.1)
+	var pants := Color(0.34, 0.27, 0.62) if hero_kind == "girl" else Color(0.16, 0.28, 0.48)
+	_add_hero_capsule("Torso", Vector3(0, 0.98, 0), 0.27, 0.68, shirt)
+	_add_hero_sphere("Head", Vector3(0, 1.58, 0), 0.25, skin)
+	_add_hero_sphere("Hair", Vector3(0, 1.75, -0.035), 0.265, hair)
+	if hero_kind == "girl":
+		_add_hero_sphere("HairLeft", Vector3(-0.2, 1.52, -0.015), 0.13, hair)
+		_add_hero_sphere("HairRight", Vector3(0.2, 1.52, -0.015), 0.13, hair)
+	else:
+		_add_hero_sphere("HairTuft", Vector3(0, 1.82, 0.02), 0.12, hair)
+	for side in [-1.0, 1.0]:
+		_add_hero_sphere("Eye", Vector3(side * 0.085, 1.6, 0.225), 0.028, Color(0.08,0.06,0.1))
+		_add_hero_capsule("Arm", Vector3(side * 0.34, 0.98, 0), 0.075, 0.52, skin)
+		_add_hero_capsule("Leg", Vector3(side * 0.12, 0.39, 0), 0.09, 0.55, pants)
+		_add_hero_box("Shoe", Vector3(side * 0.12, 0.1, 0.06), Vector3(0.18,0.12,0.28), Color(0.92,0.84,0.67))
+
+func _add_hero_sphere(node_name: String, pos: Vector3, radius: float, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh_instance.mesh = mesh
+	mesh_instance.position = pos
+	mesh_instance.material_override = _hero_material(color)
+	hero_visual.add_child(mesh_instance)
+
+func _add_hero_capsule(node_name: String, pos: Vector3, radius: float, height: float, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh_instance.mesh = mesh
+	mesh_instance.position = pos
+	mesh_instance.material_override = _hero_material(color)
+	hero_visual.add_child(mesh_instance)
+
+func _add_hero_box(node_name: String, pos: Vector3, size: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = pos
+	mesh_instance.material_override = _hero_material(color)
+	hero_visual.add_child(mesh_instance)
+
+func _hero_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.8
+	return material
