@@ -407,6 +407,7 @@ func _create_train_track() -> void:
 	_add_local_box(train_node, "Engine", Vector3.ZERO, Vector3(1.4, 0.8, 1.7), Color(0.8, 0.18, 0.18))
 	_add_local_cylinder(train_node, "Stack", 0.18, 0.55, Vector3(0, 0.6, -0.35), Color(0.16, 0.16, 0.17))
 	_add_local_box(train_node, "Carriage", Vector3(0, 0.0, 1.7), Vector3(1.35, 0.7, 1.7), Color(0.98, 0.72, 0.18))
+	_register_interactable(train_node, "Magiska tåget", "train")
 
 func _create_collectibles() -> void:
 	var positions := [Vector3(-10, 1.2, 8), Vector3(8, 1.2, -2), Vector3(22, 1.2, -7), Vector3(-24, 1.2, -17), Vector3(4, 1.2, -28), Vector3(31, 1.2, 8), Vector3(-6, 1.2, 30), Vector3(18, 1.2, 28)]
@@ -490,6 +491,9 @@ func _interact_with(item: Dictionary) -> void:
 		"castle":
 			status_label.text = "Slottets dörrar glittrar. Hjälp draken Aurora hitta den magiska kristallen! 🏰"
 			story_step += 1
+		"train":
+			status_label.text = "Tuut tuut! Hoppa ombord på det magiska tåget! 🚂"
+			coins += 1
 		"coaster":
 			status_label.text = "Tuut! Berg-och-dalbanan susar runt de färgglada backarna! 🎢"
 			coins += 1
@@ -516,7 +520,7 @@ func _interact_with(item: Dictionary) -> void:
 			status_label.text = "De små djuren blir glada när du hälsar försiktigt. Var snäll mot alla! 🐑"
 			coins += 1
 	status_label.text += "  •  Mynt: %d" % coins
-	if str(item.kind) in ["slide", "swing", "carousel", "trampoline", "ferris", "coaster", "water", "tower", "teacups", "bumper"]:
+	if str(item.kind) in ["slide", "swing", "carousel", "trampoline", "ferris", "train", "coaster", "water", "tower", "teacups", "bumper"]:
 		_start_ride(item)
 	_speak_swedish(status_label.text)
 	_save_progress()
@@ -1199,6 +1203,8 @@ func _start_ride(item: Dictionary) -> void:
 		ride_duration = 3.8
 	elif active_ride == "carousel" or active_ride == "ferris" or active_ride == "swing":
 		ride_duration = 8.0
+	elif active_ride == "train":
+		ride_duration = 12.0
 	ride_origin = target.global_position
 	ride_return_position = player.global_position
 	ride_return_rotation = player.rotation
@@ -1224,6 +1230,9 @@ func _update_ride(delta: float) -> void:
 			pos = ride_origin + Vector3(cos(t * 1.6) * 1.9, 1.5 + sin(t * 3.0) * 0.12, sin(t * 1.6) * 1.9)
 		"ferris":
 			pos = ride_origin + Vector3(cos(t * 0.65) * 2.7, 3.8 + sin(t * 0.65) * 2.7, 0.9)
+		"train":
+			if is_instance_valid(train_node):
+				pos = train_node.global_position + Vector3(0, 1.0, 1.5)
 		"coaster":
 			pos = ride_origin + Vector3(cos(t * 1.8) * 3.5, 1.8 + absf(sin(t * 2.4)) * 1.4, sin(t * 1.8) * 2.2)
 		"water":
