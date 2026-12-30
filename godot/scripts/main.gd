@@ -311,6 +311,16 @@ func _create_tree(pos: Vector3, seed_value: int) -> void:
 	trunk.position.y = 1.2
 	trunk.material_override = _material(Color(0.35, 0.2, 0.1))
 	tree.add_child(trunk)
+	var trunk_body := StaticBody3D.new()
+	trunk_body.name = "TrunkCollision"
+	tree.add_child(trunk_body)
+	var trunk_collision := CollisionShape3D.new()
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.32
+	trunk_shape.height = 2.4
+	trunk_collision.shape = trunk_shape
+	trunk_collision.position.y = 1.2
+	trunk_body.add_child(trunk_collision)
 	for tier in 3:
 		var crown := MeshInstance3D.new()
 		var crown_mesh := SphereMesh.new()
@@ -649,6 +659,22 @@ func _add_local_box(parent: Node3D, node_name: String, pos: Vector3, size: Vecto
 		material.uv1_scale = Vector3(1.4, 1.4, 1.4)
 	mesh_instance.material_override = material
 	parent.add_child(mesh_instance)
+
+	# Solid collision for the actual building shells and fence rails. Decorative
+	# trim stays non-solid, so children can approach doors and attractions.
+	var parent_name := str(parent.name).to_lower()
+	var solid_part := part_name.contains("mainhouse") or part_name.contains("housebody") or part_name.contains("mainhall") or part_name.contains("kioskbody") or part_name.contains("fencepost") or part_name.contains("fencerail") or part_name.contains("wallsegment")
+	if solid_part:
+		var body := StaticBody3D.new()
+		body.name = "Collision_" + node_name
+		parent.add_child(body)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collision.shape = shape
+		collision.position = pos
+		collision.rotation = mesh_instance.rotation
+		body.add_child(collision)
 	return mesh_instance
 
 func _add_local_cylinder(parent: Node3D, node_name: String, radius: float, height: float, pos: Vector3, color: Color) -> MeshInstance3D:
