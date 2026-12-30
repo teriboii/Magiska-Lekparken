@@ -17,6 +17,7 @@ var sun_light: DirectionalLight3D
 func _ready() -> void:
 	_build_environment()
 	_build_park()
+	_build_extended_park()
 	_build_player()
 	_build_hud()
 	_create_collectibles()
@@ -53,6 +54,7 @@ func _process(delta: float) -> void:
 				prompt_label.text = "Utforska parken och leta stjärnor!"
 		if Input.is_action_just_pressed("interact") and nearest_distance < 5.0 and not nearest.is_empty():
 			_interact_with(nearest)
+	_update_extended_world(delta)
 	for ride in ride_nodes:
 		if is_instance_valid(ride):
 			if ride.name == "Karusell":
@@ -401,7 +403,47 @@ func _interact_with(item: Dictionary) -> void:
 			story_step = (story_step + 1) % stories.size()
 			coins += 1
 		"kiosk":
-			status_label.text = "Välkommen till godiskiosken! Du har %d stjärnor. 🍭" % coins
+			status_label.text = "Välkommen till kiosken! Du har %d mynt. Välj något färgglatt! 🍭" % coins
+		"slide":
+			status_label.text = "Swooosh! Du susar nerför den magiska rutschkanan! 🛝"
+			coins += 1
+		"trampoline":
+			status_label.text = "Boing! Hoppa högt som ett moln! ☁️"
+			coins += 1
+		"swing":
+			status_label.text = "Fram och tillbaka – vilken härlig gungtur! 🌈"
+			coins += 1
+		"garden":
+			status_label.text = "Du vattnade blomman. Den växer när vi tar hand om den! 🌷"
+			coins += 1
+		"castle":
+			status_label.text = "Slottets dörrar glittrar. Hjälp draken Aurora hitta den magiska kristallen! 🏰"
+			story_step += 1
+		"coaster":
+			status_label.text = "Tuut! Berg-och-dalbanan susar runt de färgglada backarna! 🎢"
+			coins += 1
+		"water":
+			status_label.text = "Plask! Båten åker genom det glittrande vattenäventyret! 🛶"
+			coins += 1
+		"tower":
+			status_label.text = "Vi åker sakta upp och glider mjukt ner igen! ✨"
+			coins += 1
+		"teacups":
+			status_label.text = "Snurra försiktigt i den färgglada tekoppen! ☕"
+			coins += 1
+		"haunted":
+			status_label.text = "Det vänliga spöket vinkar! Leta efter den gyllene nyckeln och hjälp en vän. 👻"
+			story_step += 1
+		"bumper":
+			status_label.text = "Bip bip! Radiobilarna blinkar och kör runt banan! 🚗"
+			coins += 1
+		"fountain":
+			status_label.text = "Du kastar ett önskemynt i fontänen. Önska något snällt! ⛲"
+			if coins > 0:
+				coins -= 1
+		"animals":
+			status_label.text = "De små djuren blir glada när du hälsar försiktigt. Var snäll mot alla! 🐑"
+			coins += 1
 	status_label.text += "  •  Stjärnor: %d" % coins
 
 func _create_sign(pos: Vector3, words: String) -> void:
@@ -459,3 +501,487 @@ func _material(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 0.78
 	return material
+
+
+# Expanded Godot port of the Three.js park: attractions, story spaces, animals,
+# collectables, a welcome gate and a slow day/night cycle are all built in-engine.
+var extended_time := 0.0
+var extended_animated: Array[Node3D] = []
+var extended_lights: Array[OmniLight3D] = []
+var extended_animals: Array[Node3D] = []
+var extended_treasures: Array[Node3D] = []
+var extended_letters: Array[Node3D] = []
+var parents_group: Node3D
+var night_stars: Array[MeshInstance3D] = []
+var moon_light: DirectionalLight3D
+var sky_material_ref: ProceduralSkyMaterial
+
+func _build_extended_park() -> void:
+	# Continue the long festival promenade found in the browser version.
+	_add_box("FestivalPath", Vector3(0, 0.04, -39), Vector3(34, 0.14, 3.2), Color(0.82, 0.68, 0.5), false)
+	_add_box("FestivalCrossPath", Vector3(0, 0.04, -45), Vector3(3.2, 0.14, 15), Color(0.82, 0.68, 0.5), false)
+	_create_swing(Vector3(-7, 0, -8))
+	_create_slide(Vector3(-9, 0, -16))
+	_create_trampoline(Vector3(8, 0, -19))
+	_create_flower_garden(Vector3(-8, 0, -25))
+	_create_castle(Vector3(0, 0, -32))
+	_create_roller_coaster(Vector3(-12, 0, -40))
+	_create_log_flume(Vector3(0, 0, -40))
+	_create_drop_tower(Vector3(12, 0, -40))
+	_create_teacups(Vector3(-12, 0, -49))
+	_create_haunted_house(Vector3(0, 0, -51))
+	_create_bumper_cars(Vector3(12, 0, -49))
+	_create_fountain(Vector3(-14, 0, -8))
+	_create_kiosk(Vector3(14, 0, -10), "Glasskiosken", Color(1.0, 0.45, 0.7), "kiosk")
+	_create_kiosk(Vector3(-14, 0, -18), "Godisståndet", Color(0.62, 0.42, 0.92), "kiosk")
+	_create_kiosk(Vector3(14, 0, -31), "Sagodrycker", Color(0.28, 0.78, 0.9), "kiosk")
+	_create_petting_garden(Vector3(15, 0, -22))
+	_create_welcome_gate()
+	_create_extended_animals()
+	_create_treasures_and_letters()
+	_create_parents()
+	_create_night_sky()
+
+func _register_interactable(node: Node3D, label: String, kind: String) -> void:
+	interactables.append({"node": node, "label": label, "kind": kind})
+
+func _create_swing(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Gungor"
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "LeftPost", Vector3(-0.9, 1.25, 0), Vector3(0.16, 2.5, 0.16), Color(0.48, 0.27, 0.13))
+	_add_local_box(g, "RightPost", Vector3(0.9, 1.25, 0), Vector3(0.16, 2.5, 0.16), Color(0.48, 0.27, 0.13))
+	_add_local_box(g, "TopBeam", Vector3(0, 2.48, 0), Vector3(2.2, 0.18, 0.2), Color(0.9, 0.72, 0.37))
+	for side in [-1.0, 1.0]:
+		var rope := _add_local_box(g, "Rope", Vector3(side * 0.38, 1.55, 0), Vector3(0.045, 1.55, 0.045), Color(0.9, 0.84, 0.67))
+		rope.position.x = side * 0.38
+	_add_local_box(g, "Seat", Vector3(0, 0.75, 0), Vector3(0.9, 0.12, 0.42), Color(0.95, 0.35, 0.5))
+	_register_interactable(g, "Gungorna", "swing")
+	extended_animated.append(g)
+
+func _create_slide(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Rutschkana"
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "Platform", Vector3(-0.9, 2.15, 0), Vector3(1.25, 0.18, 1.2), Color(0.98, 0.69, 0.22))
+	_add_local_box(g, "Ladder", Vector3(-1.35, 1.1, 0), Vector3(0.12, 2.1, 0.12), Color(0.38, 0.65, 0.9))
+	for i in 5:
+		_add_local_box(g, "LadderStep", Vector3(-1.35, 0.25 + i * 0.38, 0.25), Vector3(0.55, 0.07, 0.08), Color(0.98, 0.83, 0.4))
+	var chute := _add_local_box(g, "SlideChute", Vector3(0.35, 1.05, 0.0), Vector3(2.65, 0.14, 0.8), Color(0.98, 0.28, 0.66))
+	chute.rotation.z = -0.38
+	for side in [-1.0, 1.0]:
+		var rail := _add_local_box(g, "SlideRail", Vector3(0.35, 1.25, side * 0.38), Vector3(2.6, 0.12, 0.09), Color(0.6, 0.88, 1.0))
+		rail.rotation.z = -0.38
+	_register_interactable(g, "Rutschkanan", "slide")
+	extended_animated.append(g)
+
+func _create_trampoline(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Molntrampolinen"
+	g.position = pos
+	add_child(g)
+	_add_local_cylinder(g, "Base", 1.2, 0.3, Vector3(0, 0.35, 0), Color(0.4, 0.28, 0.75))
+	_add_local_cylinder(g, "Mat", 1.04, 0.08, Vector3(0, 0.53, 0), Color(0.22, 0.75, 0.94))
+	for i in 12:
+		var a := TAU * float(i) / 12.0
+		var post := _add_local_cylinder(g, "SafetyPost", 0.045, 0.9, Vector3(cos(a), 0.95, sin(a)), Color(0.98, 0.8, 0.35))
+		post.rotation.z = 0.05
+	_register_interactable(g, "Molntrampolinen", "trampoline")
+	extended_animated.append(g)
+
+func _create_flower_garden(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Blomstertradgarden"
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "GardenBed", Vector3(0, 0.12, 0), Vector3(5.2, 0.22, 3.2), Color(0.36, 0.24, 0.14))
+	for i in 28:
+		var x := -2.25 + float(i % 7) * 0.75
+		var z := -1.0 + float(i / 7) * 0.65
+		_add_local_cylinder(g, "Stem", 0.035, 0.48, Vector3(x, 0.43, z), Color(0.15, 0.55, 0.24))
+		var flower := _add_local_cylinder(g, "Flower", 0.16, 0.07, Vector3(x, 0.7, z), [Color(1,0.42,0.66), Color(1,0.82,0.25), Color(0.64,0.45,0.94), Color(0.95,0.9,0.98)][i % 4])
+		flower.rotation.x = PI / 2.0
+	_register_interactable(g, "Blomsterträdgården", "garden")
+
+func _create_castle(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Fantasislott"
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "MainHall", Vector3(0, 2.2, 0), Vector3(7.5, 4.4, 4.8), Color(0.55, 0.4, 0.72))
+	_add_local_box(g, "Roof", Vector3(0, 4.55, 0), Vector3(8.2, 0.35, 5.3), Color(0.3, 0.2, 0.48))
+	for side in [-1.0, 1.0]:
+		_add_local_cylinder(g, "Tower", 0.78, 5.8, Vector3(side * 3.0, 2.9, 0.2), Color(0.72, 0.55, 0.86))
+		_add_local_cone(g, "TowerRoof", 1.0, 1.7, Vector3(side * 3.0, 6.65, 0.2), Color(0.95, 0.45, 0.7))
+		for y in [2.0, 3.2]:
+			_add_local_box(g, "MagicWindow", Vector3(side * 1.6, y, -2.43), Vector3(0.62, 0.78, 0.1), Color(0.45, 0.9, 1.0))
+	var door := _add_local_box(g, "DoubleDoor", Vector3(0, 1.35, -2.48), Vector3(1.8, 2.7, 0.16), Color(0.36, 0.18, 0.42))
+	_add_local_box(g, "DoorFrame", Vector3(0, 2.75, -2.5), Vector3(2.2, 0.18, 0.25), Color(1.0, 0.78, 0.34))
+	_add_local_box(g, "Rainbow", Vector3(0, 3.5, -2.5), Vector3(2.7, 0.16, 0.15), Color(0.98, 0.6, 0.82))
+	_add_local_box(g, "WelcomeStep", Vector3(0, 0.2, -3.0), Vector3(3.0, 0.35, 1.0), Color(0.82, 0.7, 0.58))
+	var crystal := _add_local_box(g, "MagicCrystal", Vector3(0, 5.3, 0), Vector3(0.45, 0.75, 0.45), Color(0.38, 0.92, 1.0))
+	crystal.rotation_degrees = Vector3(0, 45, 45)
+	_register_interactable(g, "Fantasislottet", "castle")
+	extended_animated.append(g)
+
+func _create_roller_coaster(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "BergOchDalbana"
+	g.position = pos
+	add_child(g)
+	for i in 30:
+		var a := TAU * float(i) / 30.0
+		var x := cos(a) * 4.2
+		var z := sin(a) * 2.6
+		_add_local_box(g, "TrackSupport", Vector3(x, 0.65, z), Vector3(0.18, 1.3, 0.18), Color(0.48, 0.3, 0.2))
+		var rail := _add_local_box(g, "TrackRail", Vector3(x, 1.35 + sin(a * 3.0) * 0.42, z), Vector3(0.22, 0.12, 0.55), Color(0.95, 0.65, 0.25))
+		rail.rotation.y = -a
+	var train := Node3D.new()
+	train.name = "CoasterTrain"
+	g.add_child(train)
+	for i in 3:
+		_add_local_box(train, "Car_%d" % i, Vector3(0, 0.2, float(i) * 0.65), Vector3(0.75, 0.48, 0.8), [Color(0.95,0.25,0.55), Color(0.98,0.75,0.2), Color(0.28,0.8,0.9)][i])
+	_register_interactable(g, "Berg-och-dalbanan", "coaster")
+	extended_animated.append(train)
+
+func _create_log_flume(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Vattenaventyr"
+	g.position = pos
+	add_child(g)
+	for i in 24:
+		var a := TAU * float(i) / 24.0
+		var p := Vector3(cos(a) * 3.0, 0.16, sin(a) * 2.2)
+		var water := _add_local_cylinder(g, "WaterSegment", 0.42, 0.12, p, Color(0.2, 0.82, 0.94))
+		water.rotation.x = PI / 2.0
+		var log := _add_local_box(g, "WoodenSupport", Vector3(p.x, 0.0, p.z), Vector3(0.55, 0.32, 0.55), Color(0.42, 0.26, 0.14))
+		log.rotation.y = -a
+	var boat := _add_local_box(g, "Boat", Vector3(0, 0.5, 0), Vector3(0.85, 0.42, 1.35), Color(0.95, 0.35, 0.24))
+	_register_interactable(g, "Vattenäventyret", "water")
+	extended_animated.append(g)
+
+func _create_drop_tower(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Stjarnfallet"
+	g.position = pos
+	add_child(g)
+	_add_local_cylinder(g, "Tower", 0.22, 6.5, Vector3(0, 3.25, 0), Color(0.38, 0.48, 0.72))
+	_add_local_cylinder(g, "Base", 1.1, 0.32, Vector3(0, 0.18, 0), Color(0.92, 0.35, 0.62))
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		_add_local_box(g, "Support", Vector3(cos(a) * 0.75, 2.5, sin(a) * 0.75), Vector3(0.12, 5.0, 0.12), Color(0.98, 0.72, 0.27))
+	_add_local_box(g, "PassengerRing", Vector3(0, 4.8, 0), Vector3(1.5, 0.48, 1.5), Color(0.28, 0.76, 0.92))
+	_register_interactable(g, "Stjärnfallet", "tower")
+	extended_animated.append(g)
+
+func _create_teacups(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Tekoppar"
+	g.position = pos
+	add_child(g)
+	_add_local_cylinder(g, "Platform", 3.2, 0.25, Vector3(0, 0.18, 0), Color(0.48, 0.3, 0.72))
+	_add_local_cylinder(g, "Center", 0.38, 2.6, Vector3(0, 1.4, 0), Color(0.95, 0.75, 0.28))
+	for i in 6:
+		var a := TAU * float(i) / 6.0
+		var cup := _add_local_cylinder(g, "Cup", 0.68, 0.48, Vector3(cos(a) * 1.9, 0.62, sin(a) * 1.9), [Color(0.95,0.35,0.58), Color(0.3,0.76,0.92), Color(0.65,0.48,0.92)][i % 3])
+		cup.rotation.x = PI / 2.0
+	_register_interactable(g, "Snurrande tekoppar", "teacups")
+	extended_animated.append(g)
+
+func _create_haunted_house(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Spokhuset"
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "HouseBody", Vector3(0, 2.1, 0), Vector3(6.5, 4.2, 4.2), Color(0.22, 0.22, 0.34))
+	_add_local_box(g, "Roof", Vector3(0, 4.35, 0), Vector3(7.0, 0.35, 4.8), Color(0.16, 0.12, 0.25))
+	for side in [-1.0, 1.0]:
+		_add_local_box(g, "Window", Vector3(side * 1.9, 2.4, -2.15), Vector3(0.8, 1.05, 0.12), Color(0.65, 0.9, 1.0))
+	var door := _add_local_box(g, "Door", Vector3(0, 1.2, -2.18), Vector3(1.2, 2.4, 0.16), Color(0.42, 0.25, 0.16))
+	var ghost := MeshInstance3D.new()
+	var ghost_mesh := SphereMesh.new()
+	ghost_mesh.radius = 0.55
+	ghost_mesh.height = 1.1
+	ghost.mesh = ghost_mesh
+	ghost.position = Vector3(1.5, 1.25, -2.8)
+	ghost.material_override = _material(Color(0.82, 0.96, 1.0))
+	g.add_child(ghost)
+	var bat := _add_local_cone(g, "Bat", 0.25, 0.28, Vector3(-1.5, 3.4, -2.5), Color(0.2, 0.15, 0.28))
+	bat.rotation.z = PI
+	_register_interactable(g, "Spökhuset", "haunted")
+	extended_animated.append(g)
+
+func _create_bumper_cars(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Radiobilar"
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "ArenaFloor", Vector3(0, 0.12, 0), Vector3(9.0, 0.24, 5.5), Color(0.3, 0.32, 0.52))
+	for x in [-4.5, 4.5]:
+		_add_local_box(g, "Rail", Vector3(x, 0.48, 0), Vector3(0.18, 0.7, 5.7), Color(0.98, 0.72, 0.25))
+	for z in [-2.75, 2.75]:
+		_add_local_box(g, "Rail", Vector3(0, 0.48, z), Vector3(9.0, 0.7, 0.18), Color(0.98, 0.72, 0.25))
+	for i in 5:
+		var car := _add_local_box(g, "Car_%d" % i, Vector3(-3.2 + i * 1.55, 0.52, sin(i * 2.0) * 1.1), Vector3(0.9, 0.48, 0.75), [Color(0.95,0.25,0.42), Color(0.22,0.76,0.9), Color(0.95,0.78,0.2)][i % 3])
+		car.rotation.y = i * 0.4
+	_register_interactable(g, "Radiobilarna", "bumper")
+	extended_animated.append(g)
+
+func _create_fountain(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "Onskefontan"
+	g.position = pos
+	add_child(g)
+	_add_local_cylinder(g, "Basin", 1.4, 0.32, Vector3(0, 0.2, 0), Color(0.53, 0.42, 0.78))
+	_add_local_cylinder(g, "Water", 1.1, 0.08, Vector3(0, 0.42, 0), Color(0.35, 0.86, 0.96))
+	_add_local_cylinder(g, "Pillar", 0.24, 1.2, Vector3(0, 0.98, 0), Color(0.76, 0.6, 0.94))
+	for i in 7:
+		var drop := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.1
+		drop.mesh = mesh
+		drop.position = Vector3(cos(i) * 0.5, 1.55, sin(i) * 0.5)
+		drop.material_override = _material(Color(0.65, 0.94, 1.0))
+		g.add_child(drop)
+		extended_animated.append(drop)
+	var crystal := _add_local_box(g, "Crystal", Vector3(0, 1.75, 0), Vector3(0.32, 0.42, 0.32), Color(1.0, 0.85, 0.36))
+	crystal.rotation_degrees = Vector3(0, 45, 45)
+	_register_interactable(g, "Önskefontänen", "fountain")
+
+func _create_kiosk(pos: Vector3, kiosk_name: String, color: Color, kind: String) -> void:
+	var g := Node3D.new()
+	g.name = kiosk_name
+	g.position = pos
+	add_child(g)
+	_add_local_box(g, "Counter", Vector3(0, 0.9, 0), Vector3(2.3, 1.4, 1.0), Color(0.55, 0.3, 0.22))
+	_add_local_box(g, "Roof", Vector3(0, 1.8, 0), Vector3(2.8, 0.24, 1.35), color)
+	for i in 7:
+		_add_local_box(g, "CanopyStripe", Vector3(-1.2 + i * 0.4, 1.68, 0.03), Vector3(0.18, 0.09, 1.38), Color(0.98, 0.9, 0.76))
+	for i in 5:
+		_add_local_cylinder(g, "CandyJar", 0.12, 0.28, Vector3(-0.72 + i * 0.36, 1.08, -0.56), [Color(1,0.35,0.62), Color(1,0.82,0.25), Color(0.3,0.8,0.95)][i % 3])
+	var label := Label3D.new()
+	label.text = kiosk_name.to_upper()
+	label.font_size = 26
+	label.position = Vector3(0, 2.15, -0.72)
+	label.pixel_size = 0.012
+	g.add_child(label)
+	_register_interactable(g, kiosk_name, kind)
+
+func _create_petting_garden(pos: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "DjurensSagohage"
+	g.position = pos
+	add_child(g)
+	for i in 5:
+		for z in [-1.1, 1.1]:
+			_add_local_box(g, "FencePost", Vector3(-1.8 + i * 0.9, 0.4, z), Vector3(0.12, 0.8, 0.12), Color(0.84, 0.69, 0.43))
+	for z in [-1.1, 1.1]:
+		_add_local_box(g, "FenceRail", Vector3(0, 0.58, z), Vector3(4.0, 0.12, 0.12), Color(0.84, 0.69, 0.43))
+	_create_animal(Vector3(-0.75, 0, 0), "Lamm", Color(0.95, 0.9, 0.78), g)
+	_create_animal(Vector3(0.75, 0, 0.1), "Kanin", Color(0.9, 0.86, 0.98), g)
+	_register_interactable(g, "Djurens sagohage", "animals")
+
+func _create_extended_animals() -> void:
+	var data := [
+		[Vector3(-7,0,-12), "Rådjur", Color(0.62,0.42,0.24)],
+		[Vector3(5,0,-5), "Räv", Color(0.88,0.35,0.12)],
+		[Vector3(-3,0,-14), "Igelkott", Color(0.46,0.32,0.22)],
+		[Vector3(9,0,-23), "Uggla", Color(0.48,0.34,0.7)],
+		[Vector3(8,0,-31), "Anka", Color(1.0,0.78,0.16)],
+		[Vector3(5,0,-30), "Groda", Color(0.25,0.72,0.34)],
+		[Vector3(-9,0,-8), "Ekorre", Color(0.72,0.4,0.18)],
+		[Vector3(10,0,-33), "Sköldpadda", Color(0.24,0.48,0.3)],
+		[Vector3(-5,0,-28), "Tvättbjörn", Color(0.52,0.54,0.62)]
+	]
+	for item in data:
+		_create_animal(item[0], item[1], item[2], self)
+
+func _create_animal(pos: Vector3, animal_name: String, fur: Color, parent: Node3D) -> void:
+	var g := Node3D.new()
+	g.name = animal_name
+	g.position = pos
+	parent.add_child(g)
+	var body := MeshInstance3D.new()
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 0.42
+	body_mesh.height = 0.72
+	body.mesh = body_mesh
+	body.position.y = 0.45
+	body.scale = Vector3(1.25, 0.85, 1.0)
+	body.material_override = _material(fur)
+	g.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.27
+	head.mesh = head_mesh
+	head.position = Vector3(0, 0.82, -0.28)
+	head.material_override = _material(fur.lightened(0.12))
+	g.add_child(head)
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.045
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.1, 0.86, -0.5)
+		eye.material_override = _material(Color(0.08, 0.06, 0.12))
+		g.add_child(eye)
+	for i in 4:
+		var leg := _add_local_cylinder(g, "Leg", 0.07, 0.35, Vector3(-0.22 + (i % 2) * 0.44, 0.18, -0.22 + (i / 2) * 0.4), fur.darkened(0.15))
+		leg.rotation.z = PI / 2.0
+	extended_animals.append(g)
+
+func _create_treasures_and_letters() -> void:
+	var treasure_positions := [Vector3(4,0,-3), Vector3(-11,0,-15), Vector3(11,0,-21), Vector3(-3,0,-31), Vector3(17,0,-12), Vector3(-17,0,-24)]
+	for i in treasure_positions.size():
+		var chest := Node3D.new()
+		chest.name = "Skattkista_%02d" % i
+		chest.position = treasure_positions[i]
+		add_child(chest)
+		_add_local_box(chest, "WoodChest", Vector3(0, 0.4, 0), Vector3(0.8, 0.55, 0.6), Color(0.48, 0.25, 0.13))
+		_add_local_box(chest, "GoldTrim", Vector3(0, 0.42, -0.31), Vector3(0.82, 0.1, 0.04), Color(1.0, 0.78, 0.22))
+		var gem := _add_local_box(chest, "Gem", Vector3(0, 0.85, 0), Vector3(0.22, 0.22, 0.22), Color(1.0, 0.88, 0.32))
+		gem.rotation_degrees = Vector3(45, 45, 0)
+		extended_treasures.append(chest)
+	var letters := ["A", "B", "C", "D", "E", "F"]
+	var words := ["apa", "boll", "cirkel", "drake", "ekorre", "fisk"]
+	for i in letters.size():
+		var badge := Node3D.new()
+		badge.name = "Bokstav_" + letters[i]
+		badge.position = [Vector3(-1.2,0.3,3.8), Vector3(2.2,0.3,1.5), Vector3(-3.4,0.3,-2.2), Vector3(3.5,0.3,-4.8), Vector3(-2.8,0.3,-7.2), Vector3(2.8,0.3,-10.8)][i]
+		add_child(badge)
+		var plate := _add_local_cylinder(badge, "LetterPlate", 0.48, 0.12, Vector3.ZERO, Color(0.45,0.28,0.78))
+		var label := Label3D.new()
+		label.text = letters[i]
+		label.font_size = 72
+		label.position.y = 0.08
+		label.pixel_size = 0.012
+		badge.add_child(label)
+		extended_letters.append(badge)
+		badge.set_meta("letter", letters[i])
+		badge.set_meta("word", words[i])
+
+func _create_welcome_gate() -> void:
+	var gate := Node3D.new()
+	gate.name = "WelcomeGate"
+	gate.position = Vector3(0, 0, 18)
+	add_child(gate)
+	for x in [-2.15, 2.15]:
+		_add_local_box(gate, "GatePillar", Vector3(x, 1.52, 0), Vector3(0.42, 3.05, 0.48), Color(0.3, 0.19, 0.5))
+		_add_local_box(gate, "GoldCap", Vector3(x, 3.05, 0), Vector3(0.56, 0.18, 0.58), Color(0.92, 0.72, 0.25))
+	_add_local_box(gate, "GateTop", Vector3(0, 3.18, 0), Vector3(4.7, 0.42, 0.52), Color(0.3, 0.19, 0.5))
+	var sign := Label3D.new()
+	sign.text = "VÄLKOMMEN TILL MAGISKA LEKPARKEN!"
+	sign.font_size = 28
+	sign.position = Vector3(0, 3.65, -0.3)
+	sign.pixel_size = 0.009
+	gate.add_child(sign)
+
+func _create_parents() -> void:
+	parents_group = Node3D.new()
+	parents_group.name = "MammaOchPappa"
+	parents_group.position = Vector3(0, 0, 16)
+	add_child(parents_group)
+	for i in 2:
+		var p := Node3D.new()
+		p.name = "Förälder"
+		p.position.x = -0.7 if i == 0 else 0.7
+		parents_group.add_child(p)
+		_add_local_cylinder(p, "Body", 0.28, 0.9, Vector3(0, 0.95, 0), Color(0.86,0.4,0.58) if i == 0 else Color(0.25,0.48,0.82))
+		var head := MeshInstance3D.new()
+		var hm := SphereMesh.new()
+		hm.radius = 0.25
+		head.mesh = hm
+		head.position.y = 1.6
+		head.material_override = _material(Color(0.92,0.72,0.55))
+		p.add_child(head)
+	parents_group.visible = false
+
+func _create_night_sky() -> void:
+	var world := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world and world.environment and world.environment.sky:
+		sky_material_ref = world.environment.sky.sky_material as ProceduralSkyMaterial
+	moon_light = DirectionalLight3D.new()
+	moon_light.name = "MoonLight"
+	moon_light.rotation_degrees = Vector3(-35, 145, 0)
+	moon_light.light_color = Color(0.52, 0.6, 1.0)
+	moon_light.light_energy = 0.0
+	add_child(moon_light)
+	for i in 45:
+		var star := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.08
+		star.mesh = mesh
+		star.position = Vector3(-35 + (i * 17 % 70), 12 + (i * 7 % 14), -40 + (i * 11 % 80))
+		star.material_override = _material(Color(1.0, 0.94, 0.66))
+		add_child(star)
+		night_stars.append(star)
+		star.visible = false
+
+func _update_extended_world(delta: float) -> void:
+	extended_time += delta
+	var night_amount := maxf(0.0, (sin(extended_time * TAU / 420.0 - PI / 2.0) + 1.0) * 0.5)
+	if is_instance_valid(sun_light):
+		sun_light.light_energy = 1.15 * (1.0 - night_amount * 0.72)
+	if is_instance_valid(moon_light):
+		moon_light.light_energy = night_amount * 0.75
+	for star in night_stars:
+		star.visible = night_amount > 0.58
+	if parents_group:
+		parents_group.visible = extended_time > 360.0 and extended_time < 390.0
+	if extended_time > 420.0:
+		extended_time = 0.0
+	for i in extended_animated.size():
+		var n := extended_animated[i]
+		if not is_instance_valid(n):
+			continue
+		if n.name == "CoasterTrain":
+			n.position = Vector3(cos(extended_time * 0.75) * 3.7, 1.4 + sin(extended_time * 2.0) * 0.28, sin(extended_time * 0.75) * 2.2)
+		elif n.name == "Stjarnfallet":
+			var ring := n.get_node_or_null("PassengerRing")
+			if ring:
+				ring.position.y = 3.0 + absf(sin(extended_time * 0.8)) * 2.5
+		elif n.name == "Spokhuset":
+			var ghost := n.get_node_or_null("MeshInstance3D")
+			if ghost:
+				ghost.position.x = 1.5 + sin(extended_time * 0.9) * 0.4
+				ghost.position.y = 1.25 + sin(extended_time * 2.0) * 0.15
+		elif n.name == "Onskefontan":
+			n.rotation.y += delta * 0.3
+		elif n.name == "Gungor":
+			var seat := n.get_node_or_null("Seat")
+			if seat:
+				seat.position.z = sin(extended_time * 2.0) * 0.38
+		elif n.name == "Molntrampolinen":
+			var mat := n.get_node_or_null("Mat")
+			if mat:
+				mat.scale.y = 1.0 + absf(sin(extended_time * 3.0)) * 0.12
+		elif n.name == "BergOchDalbana":
+			var train := n.get_node_or_null("CoasterTrain")
+			if train:
+				train.position = Vector3(cos(extended_time * 0.7) * 4.0, 1.35 + sin(extended_time * 2.1) * 0.32, sin(extended_time * 0.7) * 2.4)
+		elif n.name == "Tekoppar":
+			n.rotation.y += delta * 0.42
+	for animal in extended_animals:
+		if is_instance_valid(animal):
+			animal.position.y = absf(sin(extended_time * 2.0 + animal.position.x)) * 0.08
+	for chest in extended_treasures:
+		if not is_instance_valid(chest):
+			continue
+		chest.rotation.y += delta * 0.22
+		if is_instance_valid(player) and player.global_position.distance_to(chest.global_position) < 1.5:
+			coins += 4
+			chest.queue_free()
+			status_label.text = "Skattkista hittad! +4 mynt och en stjärna! ✨"
+	for badge in extended_letters:
+		if not is_instance_valid(badge):
+			continue
+		badge.rotation.y += delta * 0.45
+		if is_instance_valid(player) and player.global_position.distance_to(badge.global_position) < 1.25:
+			var letter := str(badge.get_meta("letter"))
+			var word := str(badge.get_meta("word"))
+			coins += 1
+			badge.queue_free()
+			status_label.text = "Bokstaven %s – %s som i %s! 🔤" % [letter, letter, word]
+
