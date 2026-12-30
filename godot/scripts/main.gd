@@ -1138,10 +1138,12 @@ func _create_fountain(pos: Vector3) -> void:
 	_add_local_cylinder(g, "Pillar", 0.24, 1.2, Vector3(0, 0.98, 0), Color(0.76, 0.6, 0.94))
 	for i in 7:
 		var drop := MeshInstance3D.new()
+		drop.name = "FountainDrop_%d" % i
 		var mesh := SphereMesh.new()
 		mesh.radius = 0.1
 		drop.mesh = mesh
-		drop.position = Vector3(cos(i) * 0.5, 1.55, sin(i) * 0.5)
+		drop.position = Vector3(cos(float(i)) * 0.5, 1.55, sin(float(i)) * 0.5)
+		drop.set_meta("phase", float(i) * 0.8)
 		drop.material_override = _material(Color(0.65, 0.94, 1.0))
 		g.add_child(drop)
 		extended_animated.append(drop)
@@ -1375,6 +1377,21 @@ func _update_extended_world(delta: float) -> void:
 				train.position = Vector3(cos(extended_time * 0.7) * 4.0, 1.35 + sin(extended_time * 2.1) * 0.32, sin(extended_time * 0.7) * 2.4)
 		elif n.name == "Tekoppar":
 			n.rotation.y += delta * 0.42
+		elif n.name == "Vattenaventyr":
+			var boat := n.get_node_or_null("Boat") as Node3D
+			if boat:
+				boat.position = Vector3(cos(extended_time * 0.8) * 2.45, 0.48 + sin(extended_time * 1.7) * 0.08, sin(extended_time * 0.8) * 1.75)
+				boat.rotation.y = -extended_time * 0.8
+		elif n.name == "Radiobilar":
+			for car_index in 5:
+				var car := n.get_node_or_null("Car_%d" % car_index) as Node3D
+				if car:
+					var phase := extended_time * (0.75 + float(car_index) * 0.07) + float(car_index) * 1.3
+					car.position = Vector3(sin(phase) * 3.4, 0.52, cos(phase * 0.73) * 1.8)
+					car.rotation.y = -phase * 0.7
+		elif n.name.begins_with("FountainDrop_"):
+			var phase := float(n.get_meta("phase", 0.0))
+			n.position = Vector3(cos(phase + extended_time * 0.65) * 0.5, 1.35 + absf(sin(extended_time * 2.0 + phase)) * 0.75, sin(phase + extended_time * 0.65) * 0.5)
 		elif n.name.begins_with("FairyMote_"):
 			n.position.y = 1.8 + sin(extended_time * 1.6 + float(n.get_meta("phase", 0.0))) * 0.65
 			n.rotation.y += delta * 0.7
