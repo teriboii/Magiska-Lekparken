@@ -17,6 +17,7 @@ var sun_light: DirectionalLight3D
 func _ready() -> void:
 	_load_progress()
 	_build_environment()
+	_find_swedish_voice()
 	_build_park()
 	_build_extended_park()
 	_build_player()
@@ -170,6 +171,23 @@ func _build_hud() -> void:
 	_add_touch_button(controls, "◀", Vector2(-1, 0))
 	_add_touch_button(controls, "▼", Vector2(0, 1))
 	_add_touch_button(controls, "▶", Vector2(1, 0))
+	var sound_button := Button.new()
+	sound_button.text = "🔊 LJUD PÅ"
+	sound_button.custom_minimum_size = Vector2(145, 54)
+	sound_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	sound_button.offset_left = -355
+	sound_button.offset_top = 18
+	sound_button.offset_right = -210
+	sound_button.offset_bottom = 72
+	sound_button.focus_mode = Control.FOCUS_NONE
+	sound_button.pressed.connect(func():
+		sound_enabled = not sound_enabled
+		sound_button.text = "🔊 LJUD PÅ" if sound_enabled else "🔇 LJUD AV"
+		if not sound_enabled:
+			DisplayServer.tts_stop()
+	)
+	layer.add_child(sound_button)
+
 	var view_button := Button.new()
 	view_button.text = "👤 TREDJE PERSON"
 	view_button.custom_minimum_size = Vector2(180, 54)
@@ -481,6 +499,7 @@ func _interact_with(item: Dictionary) -> void:
 			status_label.text = "De små djuren blir glada när du hälsar försiktigt. Var snäll mot alla! 🐑"
 			coins += 1
 	status_label.text += "  •  Mynt: %d" % coins
+	_speak_swedish(status_label.text)
 	_save_progress()
 
 func _create_sign(pos: Vector3, words: String) -> void:
@@ -557,6 +576,8 @@ var save_config := ConfigFile.new()
 var game_started := false
 var start_menu: Control
 var selected_hero := "Emilia"
+var sound_enabled := true
+var swedish_voice_id := ""
 var sky_material_ref: ProceduralSkyMaterial
 
 func _build_extended_park() -> void:
@@ -1035,6 +1056,7 @@ func _update_extended_world(delta: float) -> void:
 			badge.queue_free()
 			_save_progress()
 			status_label.text = "Bokstaven %s – %s som i %s! 🔤" % [letter, letter, word]
+			_speak_swedish("Bokstaven %s. %s som i %s. Du hittade en bokstav!" % [letter, letter, word])
 
 
 
@@ -1115,3 +1137,16 @@ func _build_start_menu(layer: CanvasLayer) -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 14)
 	column.add_child(hint)
+
+
+func _find_swedish_voice() -> void:
+	for voice in DisplayServer.tts_get_voices():
+		var language := str(voice.get("language", "")).to_lower()
+		if language.begins_with("sv"):
+			swedish_voice_id = str(voice.get("id", ""))
+			return
+
+func _speak_swedish(message: String) -> void:
+	if not sound_enabled or swedish_voice_id.is_empty():
+		return
+	DisplayServer.tts_speak(message, swedish_voice_id, 0.9, 1.12, 0.88)
