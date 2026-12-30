@@ -31,9 +31,10 @@ jobs:
         run: godot --headless --path godot --quit-after 5
       - name: Export web build
         run: |
-          mkdir -p godot/build/web
-          godot --headless --path godot --export-release "Web" build/web/index.html
-          touch godot/build/web/.nojekyll
+          cd godot
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          touch build/web/.nojekyll
       - name: Upload web artifact
         uses: actions/upload-pages-artifact@v3
         with:
