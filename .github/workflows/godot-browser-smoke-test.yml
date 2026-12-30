@@ -1,6 +1,10 @@
 name: Godot published web browser test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/godot-browser-smoke-test.yml"
   workflow_run:
     workflows: ["Build and publish Godot web preview"]
     types: [completed]
