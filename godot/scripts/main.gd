@@ -14,6 +14,29 @@ var prompt_label: Label
 var status_label: Label
 var quest_label: Label
 var sun_light: DirectionalLight3D
+var collected_keys: Array[String] = []
+var save_config := ConfigFile.new()
+var extended_time := 0.0
+var extended_animated: Array[Node3D] = []
+var extended_animals: Array[Node3D] = []
+var extended_letters: Array[Node3D] = []
+var extended_treasures: Array[Node3D] = []
+var night_stars: Array[Node3D] = []
+var parents_group: Node3D
+var moon_light: DirectionalLight3D
+var sky_material_ref: ProceduralSkyMaterial
+var swedish_voice_id := ""
+var sound_enabled := true
+var selected_hero := "Emilia"
+var game_started := false
+var view_mode := "third"
+var exit_ride_button: Button
+var active_ride := ""
+var ride_elapsed := 0.0
+var ride_duration := 7.0
+var ride_origin := Vector3.ZERO
+var ride_return_position := Vector3.ZERO
+var ride_return_rotation := Vector3.ZERO
 
 func _ready() -> void:
 	_load_progress()
