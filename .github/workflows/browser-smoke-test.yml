@@ -78,6 +78,7 @@ jobs:
                 viewButtonText: document.querySelector('#viewToggle')?.textContent || '',
                 loadingVisible: !!loading && getComputedStyle(loading).display !== 'none',
                 runtimeError: runtimeError?.innerText || '',
+                startupError: document.body.innerText.includes('Magiska Lekparken kunde inte starta'),
                 bodyText: document.body.innerText.slice(0, 500)
               };
             });
@@ -91,6 +92,9 @@ jobs:
             if (state.volumeValue !== '30%') throw new Error('Volume slider did not update.');
             if (!state.viewButtonText.includes('Third person')) throw new Error('View toggle did not switch camera mode.');
             if (state.runtimeError) throw new Error('Runtime error overlay appeared: ' + state.runtimeError);
+            if (state.startupError) throw new Error('Startup error panel appeared: ' + state.bodyText);
+            const consoleErrors = diagnostics.filter(d => d.startsWith('console error:') || d.startsWith('request failed:'));
+            if (consoleErrors.length) throw new Error('Browser console/network errors: ' + consoleErrors.join('\\n'));
             if (errors.length) throw new Error('Uncaught browser errors: ' + errors.join('\n'));
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
