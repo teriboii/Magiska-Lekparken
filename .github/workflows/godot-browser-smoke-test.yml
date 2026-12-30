@@ -43,9 +43,11 @@ jobs:
               deviceScaleFactor: 1
             });
             const pageErrors = [];
+            const consoleMessages = [];
             const failedRequests = [];
             const badResponses = [];
             page.on('pageerror', e => pageErrors.push(e.stack || e.message));
+            page.on('console', msg => consoleMessages.push({ type: msg.type(), text: msg.text() }));
             page.on('requestfailed', r => {
               if (!r.url().includes('favicon')) failedRequests.push({ url: r.url(), error: r.failure()?.errorText });
             });
@@ -91,12 +93,13 @@ jobs:
               };
             });
             await page.screenshot({ path: 'artifacts/godot-web-mobile-viewport.png', fullPage: false });
-            const report = { url: page.url(), responseStatus: response?.status(), state, mobile, pageErrors, failedRequests, badResponses };
+            const report = { url: page.url(), responseStatus: response?.status(), state, mobile, pageErrors, consoleMessages, failedRequests, badResponses };
             fs.writeFileSync('artifacts/godot-web-browser-report.json', JSON.stringify(report, null, 2));
             console.log(JSON.stringify(report, null, 2));
             await browser.close();
             if (!response || !response.ok()) throw new Error('Published game returned a non-success HTTP response.');
             if (!state.canvasExists || state.canvasWidth < 100 || state.canvasHeight < 100) throw new Error('Godot canvas did not initialize at desktop viewport.');
+            if (consoleMessages.some(m => /error|failed|exception|cannot|could not/i.test(m.text))) throw new Error('Browser console reports Godot startup/render errors: ' + JSON.stringify(consoleMessages.filter(m => /error|failed|exception|cannot|could not/i.test(m.text))));
             if (state.canvasRect.width < 100 || state.canvasRect.height < 100) throw new Error('Godot canvas has no visible display size.');
             if (state.visibleErrorText) throw new Error('Published page displays a likely runtime/load error.');
             if (!mobile.canvasExists || mobile.canvasWidth < 100 || mobile.canvasHeight < 100 || mobile.displayWidth < 100 || mobile.displayHeight < 100) throw new Error('Godot canvas did not resize to mobile viewport.');
