@@ -6,6 +6,7 @@ on:
     paths:
       - "godot/**"
       - ".github/workflows/godot-web.yml"
+      - ".github/workflows/godot-browser-smoke-test.yml"
   workflow_dispatch:
 
 permissions:
