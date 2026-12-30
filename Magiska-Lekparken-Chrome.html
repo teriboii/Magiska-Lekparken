@@ -255,7 +255,7 @@ function createTrain(g){
  const stops=[.12,.43,.76],dwell=5,travel=15,duration=stops.length*(dwell+travel),length=railCurve.getLength();train.userData.route={stops,dwell,travel,duration,length};
  animations.push(t=>{const cycle=t%duration;let u=stops[0],moving=false,progress=0,from=0,to=0;for(let j=0;j<stops.length;j++){const phase=cycle-j*(dwell+travel);if(phase>=0&&phase<dwell){u=stops[j];break;}const ts=j*(dwell+travel)+dwell;if(cycle>=ts&&cycle<ts+travel){from=stops[j];to=stops[(j+1)%stops.length];progress=(cycle-ts)/travel;moving=true;break;}}if(moving){const q=progress*progress*(3-2*progress);let delta=to-from;if(delta<0)delta+=1;u=(from+delta*q)%1;}const place=(obj,at)=>{at=(at+1)%1;const p=railCurve.getPointAt(at),tan=railCurve.getTangentAt(at);obj.position.set(p.x,.02+(moving?Math.sin(t*5)*.008:0),p.z);obj.rotation.y=Math.atan2(tan.x,tan.z);};place(engine,u);cars.forEach((car,i)=>place(car,u-(i+1)*1.48/length));smoke.forEach((p,i)=>{p.position.y=1.97+i*.2+Math.sin(t*2+i)*.07;p.material.opacity=.12+Math.max(0,Math.sin(t*2+i))*.2;});wheels.forEach((w,i)=>{w.rotation.y=Math.sin(t*2.2+i)*.03;});});
 }function createFlowerGarden(g){for(let i=0;i<9;i++){const x=(i%3-1)*.62,z=(Math.floor(i/3)-1)*.62;cylinder(.035,.05,.35,materials.green,x,.2,z,8,g);sphere(.17,[materials.pink,materials.yellow,materials.purple][i%3],x,.42,z);sphere(.06,materials.yellow,x,.45,z)}}
-function addPlace(id,name,emoji,x,z,make,desc,activity){const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);make(group);if(id==='hauntedHouse')group.scale.set(1.6,1.4,1.55);const sign=label(name,x,id==='hauntedHouse'?5.4:3.8,z);const place={id,name,emoji,x,z,group,desc,activity,sign,done:completedPlaceIds.has(id)};group.userData.interactivePlace=place;group.traverse(o=>{o.userData.interactivePlace=place});places.push(place);colliders.push({x,z,r:id==='hauntedHouse'?3.8:1.6,id});}
+function addPlace(id,name,emoji,x,z,make,desc,activity){const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);make(group);if(id==='hauntedHouse')group.scale.set(1.6,1.4,1.55);const sign=label(name,x,id==='hauntedHouse'?5.4:3.8,z);const place={id,name,emoji,x,z,group,desc,activity,sign,done:completedPlaceIds.has(id)};group.userData.interactivePlace=place;group.traverse(o=>{o.userData.interactivePlace=place});places.push(place);colliders.push({x,z,r:id==='hauntedHouse'?2.2:1.6,id});}
 function makeBunny(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);sphere(.34*scale,mat('#fff4df'),0,.38*scale,0,g);sphere(.25*scale,mat('#fff4df'),0,.72*scale,.08*scale,g);const ear1=sphere(.09*scale,mat('#fff4df'),-.13*scale,1.02*scale,.08*scale,g);ear1.scale.y=2;const ear2=sphere(.09*scale,mat('#fff4df'),.13*scale,1.02*scale,.08*scale,g);ear2.scale.y=2;sphere(.045*scale,mat('#302064'),-.08*scale,.76*scale,.29*scale,g);sphere(.045*scale,mat('#302064'),.08*scale,.76*scale,.29*scale,g);sphere(.04*scale,mat('#ff85bb'),0,.66*scale,.32*scale,g);const friend={group:g,x,z,scale,baseX:x,baseZ:z,reactUntil:0,wasNear:false};friends.push(friend);return friend}
 function makeAnimal(kind,x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -468,6 +468,31 @@ function createHauntedHouse(g){
 
  for(const x of [-.85,.85]){const arch=mesh(new THREE.TorusGeometry(.48,.075,8,24,Math.PI),trim,x,1.8,1.9,g);arch.rotation.z=Math.PI;box(.08,1.15,.08,trim,x,1.25,1.9,g)}
  for(const x of [-1.55,1.55]){box(.48,.72,.09,win,x,2.3,1.86,g);box(.07,.8,.1,trim,x,2.3,1.93,g);box(.54,.07,.1,trim,x,2.3,1.93,g)}
+ // Open-front, walk-in story wing: three connected rooms and a hidden treasure nook.
+ const roomFloor=mat('#514465'),roomWall=mat('#665577'),roomTrim=mat('#d6b7ef'),roomDark=mat('#30243f');
+ box(8.2,.18,5.4,roomFloor,0,.12,5.05,g);
+ // Low side/back walls keep the rooms readable from outside instead of sealing the player out.
+ box(.18,2.25,5.4,roomWall,-4.05,1.22,5.05,g);box(.18,2.25,5.4,roomWall,4.05,1.22,5.05,g);
+ box(8.2,2.25,.18,roomWall,0,1.22,7.65,g);
+ box(8.2,.12,.24,roomTrim,0,2.38,7.65,g);
+ // Two partitions with wide door gaps create a foyer, a puzzle room and a secret treasure room.
+ box(.16,1.85,1.55,roomWall,-1.25,1.02,4.1,g);box(.16,1.85,1.55,roomWall,-1.25,1.02,6.85,g);
+ box(.16,1.85,1.2,roomWall,1.35,1.02,4.28,g);box(.16,1.85,1.2,roomWall,1.35,1.02,6.95,g);
+ // Friendly glowing floor markers guide children through each room.
+ for(const [rx,rz,col] of [[-2.65,4.45,'#9be9ff'],[0,4.45,'#ffe18a'],[2.65,4.45,'#ff9ee2']]){
+  const marker=mesh(new THREE.CircleGeometry(.38,24),mat(col),rx,.225,rz,g);marker.rotation.x=-Math.PI/2;
+  const ring=mesh(new THREE.TorusGeometry(.42,.035,6,24),mat('#f6d8ff'),rx,.24,rz,g);ring.rotation.x=Math.PI/2;
+ }
+ // Puzzle room: oversized rune stones; secret room: treasure chest and jewel.
+ for(let i=0;i<3;i++){const rune=mesh(new THREE.OctahedronGeometry(.22,0),glow,-.05+i*.48,.62,5.9,g);rune.rotation.z=.25*i;}
+ box(1.05,.55,.72,mat('#7b4b36'),2.7,.52,6.55,g);box(1.12,.16,.78,gold,2.7,.86,6.55,g);
+ for(const rx of [2.28,3.12])cylinder(.045,.045,.58,gold,rx,.55,6.55,8,g);
+ const jewel=mesh(new THREE.OctahedronGeometry(.2,0),glow,2.7,1.22,6.55,g);
+ animations.push(t=>{jewel.rotation.y=t*1.4;jewel.position.y=1.18+Math.sin(t*2)*.08;});
+ // Room plaques sit above each area and make the route understandable without reading.
+ for(const [rx,rz,title,col] of [[-2.65,7.48,'ENTRÉ','#a7e9ff'],[0,7.48,'GÅTAN','#ffe18a'],[2.65,7.48,'SKATTEN','#ffb8e7']]){
+  const plaque=box(1.35,.42,.09,mat(col),rx,2.05,rz,g);plaque.rotation.y=0;
+ }
  const eye=sphere(.13,mat('#ff3d87'),0,3.1,1.92,g);eye.material.emissive=new THREE.Color('#ff155e');eye.material.emissiveIntensity=1.4;const bats=[];
  for(let i=0;i<5;i++){const b=mesh(new THREE.ConeGeometry(.15,.38,3),mat('#241d34'),-1.6+i*.8,4.8+(i%2)*.45,.5,g);b.rotation.z=Math.PI;bats.push(b)}
  animations.push(t=>{eye.material.emissiveIntensity=.6+.9*(.5+.5*Math.sin(t*2));bats.forEach((b,i)=>{b.position.y=4.8+(i%2)*.45+Math.sin(t*1.6+i)*.15;b.rotation.z=Math.PI+Math.sin(t+i)*.1});ghost.position.x=.1+Math.sin(t*.72)*.72;ghost.position.y=.05+Math.sin(t*2.1)*.14;ghost.rotation.y=Math.sin(t*.8)*.22;ghostMat.emissiveIntensity=.35+.55*(.5+.5*Math.sin(t*2.7));floatingStar.rotation.y=t*1.5;floatingStar.position.y=1.25+Math.sin(t*2.2)*.14;lantern.material.emissiveIntensity=1.2+.8*(.5+.5*Math.sin(t*3));doorPivot.rotation.y=-.025-.025*(.5+.5*Math.sin(t*.7))});
