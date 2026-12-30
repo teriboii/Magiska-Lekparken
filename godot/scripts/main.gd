@@ -803,30 +803,69 @@ func _create_flower_patch(center: Vector3, flower_count: int, seed_value: int) -
 	_add_local_cylinder(bed, "FlowerBedRim", 1.55, 0.18, Vector3(0, 0.09, 0), Color(0.48, 0.29, 0.2))
 	_add_local_cylinder(bed, "FlowerBedSoil", 1.42, 0.12, Vector3(0, 0.19, 0), Color(0.25, 0.19, 0.12))
 	var flower_colors := [Color(1.0, 0.35, 0.55), Color(1.0, 0.77, 0.22), Color(0.56, 0.73, 1.0), Color(0.95, 0.86, 1.0), Color(0.98, 0.48, 0.2)]
+	var petal_positions: Array = [[], [], [], [], []]
+	var center_positions: Array[Vector3] = []
+	var stem_positions: Array[Vector3] = []
 	for i in flower_count:
 		var angle := float(i) * 2.399 + float(seed_value) * 0.1
 		var radius := 0.35 + float((i * 7 + seed_value) % 10) * 0.095
 		var p := Vector3(cos(angle) * radius, 0.32 + float(i % 3) * 0.04, sin(angle) * radius)
-		_add_local_cylinder(bed, "FlowerStem", 0.025, 0.34, p + Vector3(0, -0.08, 0), Color(0.18, 0.45, 0.2))
-		var petal_color: Color = flower_colors[(i + seed_value) % flower_colors.size()]
+		stem_positions.append(p + Vector3(0, -0.08, 0))
+		var color_index := (i + seed_value) % flower_colors.size()
 		for petal in 5:
-			var bloom := MeshInstance3D.new()
-			var bloom_mesh := SphereMesh.new()
-			bloom_mesh.radius = 0.09
-			bloom_mesh.height = 0.12
-			bloom.mesh = bloom_mesh
 			var petal_angle := TAU * float(petal) / 5.0
-			bloom.position = p + Vector3(cos(petal_angle) * 0.105, 0.04, sin(petal_angle) * 0.105)
-			bloom.material_override = _material(petal_color)
-			bed.add_child(bloom)
-		var center_bloom := MeshInstance3D.new()
-		var center_mesh := SphereMesh.new()
-		center_mesh.radius = 0.055
-		center_mesh.height = 0.08
-		center_bloom.mesh = center_mesh
-		center_bloom.position = p + Vector3(0, 0.06, 0)
-		center_bloom.material_override = _material(Color(1.0, 0.88, 0.43))
-		bed.add_child(center_bloom)
+			petal_positions[color_index].append(p + Vector3(cos(petal_angle) * 0.105, 0.04, sin(petal_angle) * 0.105))
+		center_positions.append(p + Vector3(0, 0.06, 0))
+
+	# MultiMesh keeps the many tiny petals detailed without creating hundreds of separate draw calls.
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.025
+	stem_mesh.bottom_radius = 0.025
+	stem_mesh.height = 0.34
+	var stems := MultiMesh.new()
+	stems.transform_format = MultiMesh.TRANSFORM_3D
+	stems.mesh = stem_mesh
+	stems.instance_count = stem_positions.size()
+	for i in stem_positions.size():
+		stems.set_instance_transform(i, Transform3D(Basis.IDENTITY, stem_positions[i]))
+	var stem_instance := MultiMeshInstance3D.new()
+	stem_instance.name = "FlowerStems"
+	stem_instance.multimesh = stems
+	stem_instance.material_override = _material(Color(0.18, 0.45, 0.2))
+	bed.add_child(stem_instance)
+
+	var petal_mesh := SphereMesh.new()
+	petal_mesh.radius = 0.09
+	petal_mesh.height = 0.12
+	for color_index in flower_colors.size():
+		if petal_positions[color_index].is_empty():
+			continue
+		var petals := MultiMesh.new()
+		petals.transform_format = MultiMesh.TRANSFORM_3D
+		petals.mesh = petal_mesh
+		petals.instance_count = petal_positions[color_index].size()
+		for i in petal_positions[color_index].size():
+			petals.set_instance_transform(i, Transform3D(Basis.IDENTITY, petal_positions[color_index][i]))
+		var petal_instance := MultiMeshInstance3D.new()
+		petal_instance.name = "FlowerPetals_%d" % color_index
+		petal_instance.multimesh = petals
+		petal_instance.material_override = _material(flower_colors[color_index])
+		bed.add_child(petal_instance)
+
+	var center_mesh := SphereMesh.new()
+	center_mesh.radius = 0.055
+	center_mesh.height = 0.08
+	var centers := MultiMesh.new()
+	centers.transform_format = MultiMesh.TRANSFORM_3D
+	centers.mesh = center_mesh
+	centers.instance_count = center_positions.size()
+	for i in center_positions.size():
+		centers.set_instance_transform(i, Transform3D(Basis.IDENTITY, center_positions[i]))
+	var center_instance := MultiMeshInstance3D.new()
+	center_instance.name = "FlowerCenters"
+	center_instance.multimesh = centers
+	center_instance.material_override = _material(Color(1.0, 0.88, 0.43))
+	bed.add_child(center_instance)
 
 func _register_interactable(node: Node3D, label: String, kind: String) -> void:
 	interactables.append({"node": node, "label": label, "kind": kind})
