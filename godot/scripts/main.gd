@@ -729,6 +729,7 @@ var selected_hero := "Emilia"
 var sound_enabled := true
 var swedish_voice_id := ""
 var active_ride := ""
+var bumper_car: Node3D
 var ride_elapsed := 0.0
 var ride_duration := 0.0
 var ride_origin := Vector3.ZERO
@@ -1540,9 +1541,29 @@ func _start_ride(item: Dictionary) -> void:
 	ride_origin = target.global_position
 	ride_return_position = player.global_position
 	ride_return_rotation = player.rotation
+	bumper_car = null
+	if active_ride == "bumper":
+		# Put the child directly inside a real car; the player controls this car until exiting.
+		bumper_car = target.get_node_or_null("Car_0") as Node3D
+		if is_instance_valid(bumper_car):
+			bumper_car.position = Vector3(0, 0.52, 0)
+			bumper_car.rotation.y = 0.0
+			player.global_position = bumper_car.global_position + Vector3(0, 0.35, 0)
+	elif active_ride == "carousel":
+		# Seat the child on one of the carousel horses rather than orbiting outside the ride.
+		player.global_position = target.to_global(Vector3(2.15, 0.78, 0))
+	elif active_ride == "ferris":
+		# Start inside the lowest gondola, then follow that gondola's circular path.
+		player.global_position = target.to_global(Vector3(2.7, 2.9, 0))
+	elif active_ride == "train":
+		player.global_position = target.to_global(Vector3(0, 0.9, 0))
+	else:
+		player.global_position = target.global_position + Vector3(0, 0.9, 0)
 	player.set_physics_process(false)
 	exit_ride_button.visible = true
 	status_label.text = "Nu åker vi! Tryck AVSLUTA ÅKTUR om du vill gå av. ✨"
+	if active_ride == "bumper":
+		status_label.text = "Radiobil: W/S eller ↑/↓ kör, A/D eller ←/→ styr. Tryck AVSLUTA ÅKTUR för att kliva av."
 
 func _update_ride(delta: float) -> void:
 	if active_ride.is_empty() or not is_instance_valid(player):
@@ -1550,21 +1571,27 @@ func _update_ride(delta: float) -> void:
 	ride_elapsed += delta
 	var t := ride_elapsed
 	var progress := clampf(t / maxf(ride_duration, 0.1), 0.0, 1.0)
-	var pos := ride_origin + Vector3(0, 0.9, 2.2)
+	var pos := ride_origin + Vector3(0, 0.9, 0)
 	match active_ride:
 		"slide":
-			pos = ride_origin + Vector3(0.7 * progress, 2.6 * (1.0 - progress) + 0.2, 2.0 - progress * 4.0)
+			pos = ride_origin + Vector3(0.7 * progress, 2.6 * (1.0 - progress) + 0.2, 0.0)
 		"trampoline":
-			pos = ride_origin + Vector3(0, 1.0 + absf(sin(t * 4.0)) * 2.0, 2.2)
+			pos = ride_origin + Vector3(0, 1.0 + absf(sin(t * 4.0)) * 2.0, 0)
 		"swing":
-			pos = ride_origin + Vector3(sin(t * 2.5) * 1.5, 1.3 + absf(sin(t * 2.5)) * 0.45, 2.0)
+			pos = ride_origin + Vector3(sin(t * 2.5) * 1.5, 1.3 + absf(sin(t * 2.5)) * 0.45, 0)
 		"carousel":
-			pos = ride_origin + Vector3(cos(t * 1.6) * 1.9, 1.5 + sin(t * 3.0) * 0.12, sin(t * 1.6) * 1.9)
+			var carousel_angle := t * 1.6
+			pos = ride_origin + Vector3(cos(carousel_angle) * 2.15, 0.78 + sin(t * 3.0) * 0.08, sin(carousel_angle) * 2.15)
 		"ferris":
-			pos = ride_origin + Vector3(cos(t * 0.65) * 2.7, 3.8 + sin(t * 0.65) * 2.7, 0.9)
+			var wheel := get_node_or_null("Pariserhjul/Wheel") as Node3D
+			if is_instance_valid(wheel):
+				var angle := -t * 0.22
+				pos = wheel.global_position + Vector3(cos(angle) * 2.7, sin(angle) * 2.7 - 0.15, 0.0)
+			else:
+				pos = ride_origin + Vector3(2.7, 2.9, 0)
 		"train":
 			if is_instance_valid(train_node):
-				pos = train_node.global_position + Vector3(0, 1.0, 1.5)
+				pos = train_node.global_position + Vector3(0, 0.9, 0)
 		"coaster":
 			pos = ride_origin + Vector3(cos(t * 1.8) * 3.5, 1.8 + absf(sin(t * 2.4)) * 1.4, sin(t * 1.8) * 2.2)
 		"water":
@@ -1572,15 +1599,31 @@ func _update_ride(delta: float) -> void:
 		"tower":
 			pos = ride_origin + Vector3(0, 1.0 + absf(sin(t * 1.1)) * 4.5, 1.2)
 		"teacups":
-			pos = ride_origin + Vector3(cos(t * 2.0) * 1.5, 1.2, sin(t * 2.0) * 1.5)
+			pos = ride_origin + Vector3(cos(t * 2.0) * 1.0, 0.72, sin(t * 2.0) * 1.0)
 		"bumper":
-			pos = ride_origin + Vector3(sin(t * 1.7) * 2.7, 1.1, cos(t * 1.1) * 1.4)
+			if is_instance_valid(bumper_car):
+				var steer := Input.get_axis("move_left", "move_right")
+				var throttle := Input.get_axis("move_back", "move_forward")
+				# Use the car's own heading; keep the car within the padded arena rails.
+				bumper_car.rotation.y -= steer * delta * 1.9
+				var forward := Vector3(-sin(bumper_car.rotation.y), 0, -cos(bumper_car.rotation.y))
+				bumper_car.position += forward * throttle * delta * 4.0
+				bumper_car.position.x = clampf(bumper_car.position.x, -3.85, 3.85)
+				bumper_car.position.z = clampf(bumper_car.position.z, -2.05, 2.05)
+				pos = bumper_car.global_position + Vector3(0, 0.42, 0)
+				player.rotation.y = bumper_car.global_rotation.y
+			else:
+				pos = ride_origin + Vector3(0, 0.9, 0)
 	player.global_position = pos
 	var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
 	if camera_pivot:
-		camera_pivot.rotation.y = -t * 0.35
-		camera_pivot.rotation.x = deg_to_rad(-8.0) - sin(t * 1.8) * 0.04
-	if ride_elapsed >= ride_duration:
+		if active_ride == "bumper":
+			camera_pivot.rotation.y = 0.0
+			camera_pivot.rotation.x = deg_to_rad(-8.0)
+		else:
+			camera_pivot.rotation.y = -t * 0.12
+			camera_pivot.rotation.x = deg_to_rad(-8.0) - sin(t * 1.8) * 0.04
+	if active_ride != "bumper" and ride_elapsed >= ride_duration:
 		_end_ride()
 
 func _end_ride() -> void:
