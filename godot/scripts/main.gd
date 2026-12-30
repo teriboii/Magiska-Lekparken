@@ -139,7 +139,7 @@ func _build_hud() -> void:
 	label.add_theme_font_size_override("font_size", 17)
 	panel.add_child(label)
 	status_label = Label.new()
-	status_label.text = "Stjärnor: 0"
+	status_label.text = "Stjärnor/mynt: %d" % coins
 	status_label.position = Vector2(18, 92)
 	status_label.add_theme_font_size_override("font_size", 19)
 	layer.add_child(status_label)
@@ -195,7 +195,7 @@ func _build_hud() -> void:
 	jump_button.offset_right = -20
 	jump_button.offset_bottom = -102
 	jump_button.focus_mode = Control.FOCUS_NONE
-	jump_button.pressed.connect(func(): Input.action_press("jump"); Input.action_release("jump"))
+	jump_button.pressed.connect(func(): player.request_jump())
 	layer.add_child(jump_button)
 
 	var interact_button := Button.new()
@@ -478,7 +478,8 @@ func _interact_with(item: Dictionary) -> void:
 		"animals":
 			status_label.text = "De små djuren blir glada när du hälsar försiktigt. Var snäll mot alla! 🐑"
 			coins += 1
-	status_label.text += "  •  Stjärnor: %d" % coins
+	status_label.text += "  •  Mynt: %d" % coins
+	_save_progress()
 
 func _create_sign(pos: Vector3, words: String) -> void:
 	var sign := Node3D.new()
