@@ -88,7 +88,7 @@ jobs:
                 bodyText: document.body.innerText.slice(0, 500)
               };
             });
-            await page.screenshot({ path: 'artifacts/magiska-lekparken.png', fullPage: false });
+            await page.screenshot({ path: 'artifacts/magiska-lekparken.png', fullPage: false, timeout: 0, animations: 'disabled' });
             require('fs').writeFileSync('artifacts/browser-test-report.json', JSON.stringify({ state, pageErrors: errors, diagnostics }, null, 2));
             console.log(JSON.stringify({ state, pageErrors: errors, diagnostics }, null, 2));
             await browser.close();
