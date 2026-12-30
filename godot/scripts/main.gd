@@ -60,6 +60,7 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("interact") and nearest_distance < 5.0 and not nearest.is_empty():
 			_interact_with(nearest)
 	_update_extended_world(delta)
+	_update_ride(delta)
 	for ride in ride_nodes:
 		if is_instance_valid(ride):
 			if ride.name == "Karusell":
@@ -216,6 +217,19 @@ func _build_hud() -> void:
 	jump_button.focus_mode = Control.FOCUS_NONE
 	jump_button.pressed.connect(func(): player.request_jump())
 	layer.add_child(jump_button)
+
+	exit_ride_button = Button.new()
+	exit_ride_button.text = "AVSLUTA ÅKTUR"
+	exit_ride_button.custom_minimum_size = Vector2(170, 58)
+	exit_ride_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	exit_ride_button.offset_left = -190
+	exit_ride_button.offset_top = -166
+	exit_ride_button.offset_right = -20
+	exit_ride_button.offset_bottom = -102
+	exit_ride_button.focus_mode = Control.FOCUS_NONE
+	exit_ride_button.visible = false
+	exit_ride_button.pressed.connect(_end_ride)
+	layer.add_child(exit_ride_button)
 
 	var interact_button := Button.new()
 	interact_button.text = "INTERAGERA"
@@ -499,6 +513,8 @@ func _interact_with(item: Dictionary) -> void:
 			status_label.text = "De små djuren blir glada när du hälsar försiktigt. Var snäll mot alla! 🐑"
 			coins += 1
 	status_label.text += "  •  Mynt: %d" % coins
+	if str(item.kind) in ["slide", "swing", "carousel", "trampoline", "ferris", "coaster", "water", "tower", "teacups", "bumper"]:
+		_start_ride(item)
 	_speak_swedish(status_label.text)
 	_save_progress()
 
@@ -578,6 +594,13 @@ var start_menu: Control
 var selected_hero := "Emilia"
 var sound_enabled := true
 var swedish_voice_id := ""
+var active_ride := ""
+var ride_elapsed := 0.0
+var ride_duration := 0.0
+var ride_origin := Vector3.ZERO
+var ride_return_position := Vector3.ZERO
+var ride_return_rotation := Vector3.ZERO
+var exit_ride_button: Button
 var sky_material_ref: ProceduralSkyMaterial
 
 func _build_extended_park() -> void:
@@ -1150,3 +1173,73 @@ func _speak_swedish(message: String) -> void:
 	if not sound_enabled or swedish_voice_id.is_empty():
 		return
 	DisplayServer.tts_speak(message, swedish_voice_id, 0.9, 1.12, 0.88)
+
+
+func _start_ride(item: Dictionary) -> void:
+	if not is_instance_valid(player) or not game_started:
+		return
+	_end_ride()
+	var target: Node3D = item.node
+	active_ride = str(item.kind)
+	ride_elapsed = 0.0
+	ride_duration = 7.0
+	if active_ride == "slide" or active_ride == "trampoline" or active_ride == "tower":
+		ride_duration = 3.8
+	elif active_ride == "carousel" or active_ride == "ferris" or active_ride == "swing":
+		ride_duration = 8.0
+	ride_origin = target.global_position
+	ride_return_position = player.global_position
+	ride_return_rotation = player.rotation
+	player.set_physics_process(false)
+	exit_ride_button.visible = true
+	status_label.text = "Nu åker vi! Tryck AVSLUTA ÅKTUR om du vill gå av. ✨"
+
+func _update_ride(delta: float) -> void:
+	if active_ride.is_empty() or not is_instance_valid(player):
+		return
+	ride_elapsed += delta
+	var t := ride_elapsed
+	var progress := clampf(t / maxf(ride_duration, 0.1), 0.0, 1.0)
+	var pos := ride_origin + Vector3(0, 0.9, 2.2)
+	match active_ride:
+		"slide":
+			pos = ride_origin + Vector3(0.7 * progress, 2.6 * (1.0 - progress) + 0.2, 2.0 - progress * 4.0)
+		"trampoline":
+			pos = ride_origin + Vector3(0, 1.0 + absf(sin(t * 4.0)) * 2.0, 2.2)
+		"swing":
+			pos = ride_origin + Vector3(sin(t * 2.5) * 1.5, 1.3 + absf(sin(t * 2.5)) * 0.45, 2.0)
+		"carousel":
+			pos = ride_origin + Vector3(cos(t * 1.6) * 1.9, 1.5 + sin(t * 3.0) * 0.12, sin(t * 1.6) * 1.9)
+		"ferris":
+			pos = ride_origin + Vector3(cos(t * 0.65) * 2.7, 3.8 + sin(t * 0.65) * 2.7, 0.9)
+		"coaster":
+			pos = ride_origin + Vector3(cos(t * 1.8) * 3.5, 1.8 + absf(sin(t * 2.4)) * 1.4, sin(t * 1.8) * 2.2)
+		"water":
+			pos = ride_origin + Vector3(cos(t * 0.9) * 2.2, 0.8 + sin(t * 2.0) * 0.1, sin(t * 0.9) * 1.8)
+		"tower":
+			pos = ride_origin + Vector3(0, 1.0 + absf(sin(t * 1.1)) * 4.5, 1.2)
+		"teacups":
+			pos = ride_origin + Vector3(cos(t * 2.0) * 1.5, 1.2, sin(t * 2.0) * 1.5)
+		"bumper":
+			pos = ride_origin + Vector3(sin(t * 1.7) * 2.7, 1.1, cos(t * 1.1) * 1.4)
+	player.global_position = pos
+	var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
+	if camera_pivot:
+		camera_pivot.rotation.y = -t * 0.35
+		camera_pivot.rotation.x = deg_to_rad(-8.0) - sin(t * 1.8) * 0.04
+	if ride_elapsed >= ride_duration:
+		_end_ride()
+
+func _end_ride() -> void:
+	if active_ride.is_empty():
+		return
+	active_ride = ""
+	if is_instance_valid(player):
+		player.global_position = ride_return_position
+		player.rotation = ride_return_rotation
+		player.set_physics_process(game_started)
+		var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
+		if camera_pivot:
+			camera_pivot.rotation = Vector3(deg_to_rad(-12.0), 0, 0)
+	if is_instance_valid(exit_ride_button):
+		exit_ride_button.visible = false
