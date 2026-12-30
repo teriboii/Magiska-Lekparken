@@ -21,7 +21,7 @@ let audioCtx=null,ambientNodes=[],ambientTimer=null,castleController=null,castle
 const keys={forward:false,back:false,left:false,right:false};let jumpVelocity=0,jumpHeight=0,jumpPressed=false;
 const places=[];const colliders=[];const animations=[];const treasures=[];const friends=[];
 const progressKey='magiskaLekparkenProgressV1';
-let savedProgress={coins:0,stars:0,foundTreasures:[],completedPlaces:[]};
+let savedProgress={coins:0,stars:0,foundTreasures:[],completedPlaces:[],foundGroundPickups:[]};
 try {
  const raw=window.localStorage.getItem(progressKey);
  const parsed=raw ? JSON.parse(raw) : {};
@@ -29,6 +29,7 @@ try {
  savedProgress.stars=Number.isFinite(parsed.stars) ? Math.max(0,parsed.stars) : 0;
  savedProgress.foundTreasures=Array.isArray(parsed.foundTreasures) ? parsed.foundTreasures : [];
  savedProgress.completedPlaces=Array.isArray(parsed.completedPlaces) ? parsed.completedPlaces : [];
+ savedProgress.foundGroundPickups=Array.isArray(parsed.foundGroundPickups) ? parsed.foundGroundPickups : [];
  coins=savedProgress.coins;
  stars=savedProgress.stars;
 } catch (error) {
@@ -36,13 +37,15 @@ try {
 }
 const foundTreasureKeys=new Set(savedProgress.foundTreasures);
 const completedPlaceIds=new Set(savedProgress.completedPlaces);
+const foundGroundPickupKeys=new Set(savedProgress.foundGroundPickups);
 function saveProgress() {
  try {
   window.localStorage.setItem(progressKey,JSON.stringify({
    coins:coins,
    stars:stars,
    foundTreasures:treasures.filter(function(t){return t.found;}).map(function(t){return t.key;}),
-   completedPlaces:places.filter(function(p){return p.done;}).map(function(p){return p.id;})
+   completedPlaces:places.filter(function(p){return p.done;}).map(function(p){return p.id;}),
+   foundGroundPickups:groundPickups.filter(function(p){return p.found;}).map(function(p){return p.key;})
   }));
  } catch (error) {
   console.warn('Framsteg kunde inte sparas:',error);
@@ -281,8 +284,52 @@ function stopAmbientAudio(){if(ambientTimer){clearInterval(ambientTimer);ambient
 function makeTreasure(x,z){const g=new THREE.Group();g.position.set(x,.55,z);scene.add(g);const wood=mat('#a75b35'),gold=new THREE.MeshStandardMaterial({color:'#ffdc64',metalness:.72,roughness:.24,emissive:'#8b5a0b',emissiveIntensity:.22});const chest=box(.68,.46,.48,wood,0,0,0,g);box(.72,.13,.51,gold,0,.22,0,g);box(.12,.22,.07,gold,0,.02,.27,g);for(const xx of [-.25,.25])box(.055,.4,.51,gold,xx,0,0,g);const halo=sphere(.58,mat('#ffe878'),0,.12,0,g);halo.material.transparent=true;halo.material.opacity=.22;const glint=mesh(new THREE.OctahedronGeometry(.13),mat('#fff2a1'),0,.48,0,g);glint.material.emissive=new THREE.Color('#ffe36b');glint.material.emissiveIntensity=1.5;const key=x+','+z,found=foundTreasureKeys.has(key);const treasure={group:g,x,z,found,halo,key};g.visible=!found;g.userData.found=found;g.userData.interactiveTreasure=treasure;g.traverse(o=>{o.userData.interactiveTreasure=treasure});treasures.push(treasure);animations.push(t=>{if(!g.userData.found){g.position.y=.55+Math.sin(t*2+x)*.13;g.rotation.y=Math.sin(t*.8)*.25;halo.scale.setScalar(1+Math.sin(t*3)*.08);glint.rotation.y=t*1.6;glint.position.y=.48+Math.sin(t*2.5+x)*.08}});}
 
 const groundPickups=[];
-function createGroundPickups(){[[-1.2,3.8,'star'],[2.2,1.5,'letter'],[-3.4,-2.2,'star'],[3.5,-4.8,'letter'],[-2.8,-7.2,'star'],[2.8,-10.8,'letter'],[-1.8,-14.5,'star'],[3.2,-18.5,'letter'],[-2.5,-22.2,'star'],[2.2,-26.2,'letter'],[-4.8,-32.8,'star'],[5.5,-35.2,'letter']].forEach((a,i)=>{const g=new THREE.Group();g.position.set(a[0],.14,a[1]);scene.add(g);const gold=mat(a[2]==='letter'?'#ff8bcb':'#ffdf69');if(a[2]==='letter'){const geo=new THREE.TorusGeometry(.15,.06,8,18),o=mesh(geo,gold,0,.12,0,g);o.rotation.x=Math.PI/2;box(.07,.24,.07,gold,0,.14,0,g)}else{const o=mesh(new THREE.OctahedronGeometry(.17),gold,0,.16,0,g);o.material.emissive=new THREE.Color('#ffdb66');o.material.emissiveIntensity=1.2}const p={group:g,x:a[0],z:a[1],type:a[2],found:false};g.traverse(o=>o.userData.groundPickup=p);groundPickups.push(p);animations.push(t=>{if(!p.found){g.position.y=.12+Math.sin(t*2.7+i)*.035;g.rotation.y=t*.7}})})}
-function collectGroundPickup(p){if(!p||p.found)return;p.found=true;p.group.visible=false;if(p.type==='letter'){stars++;$('stars').textContent=stars;toast('🔤 Du hittade en bokstav! +1 stjärna');say('Bra hittat! Du samlade en magisk bokstav och fick en stjärna!')}else{coins+=2;$('coins').textContent=coins;toast('✨ Magisk stjärna! +2 mynt');say('Du hittade en magisk stjärna! Du fick två mynt.')}saveProgress()}
+const letterLessons=[['A','apa'],['B','boll'],['C','cirkel'],['D','drake'],['E','ekorre'],['F','fisk']];
+function makeLetterBadge(letter){
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,256,256);
+ ctx.shadowColor='#39205f';ctx.shadowBlur=14;
+ ctx.fillStyle='#ffdf75';ctx.beginPath();ctx.arc(128,128,105,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;ctx.strokeStyle='#fff8df';ctx.lineWidth=12;ctx.stroke();
+ ctx.fillStyle='#5135a6';ctx.font='900 148px Trebuchet MS, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(letter,128,135);
+ const texture=new THREE.CanvasTexture(canvas);texture.needsUpdate=true;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));
+ sprite.position.set(0,.52,0);sprite.scale.set(.58,.58,1);sprite.renderOrder=5;
+ return sprite;
+}
+function createGroundPickups(){
+ [[-1.2,3.8,'star'],[2.2,1.5,'letter'],[-3.4,-2.2,'star'],[3.5,-4.8,'letter'],[-2.8,-7.2,'star'],[2.8,-10.8,'letter'],[-1.8,-14.5,'star'],[3.2,-18.5,'letter'],[-2.5,-22.2,'star'],[2.2,-26.2,'letter'],[-4.8,-32.8,'star'],[5.5,-35.2,'letter']]
+ .forEach((a,i)=>{
+  const g=new THREE.Group();g.position.set(a[0],.14,a[1]);scene.add(g);
+  let lesson=null;
+  if(a[2]==='letter'){
+   lesson=letterLessons[Math.floor(i/2)%letterLessons.length];
+   const badge=makeLetterBadge(lesson[0]);g.add(badge);
+   const ring=mesh(new THREE.TorusGeometry(.22,.045,8,24),mat('#ff8bcb'),0,.12,0,g);ring.rotation.x=Math.PI/2;
+  }else{
+   const gold=mat('#ffdf69');const o=mesh(new THREE.OctahedronGeometry(.17),gold,0,.16,0,g);
+   o.material.emissive=new THREE.Color('#ffdb66');o.material.emissiveIntensity=1.2;
+  }
+  const key='ground-'+i;
+  const p={key,group:g,x:a[0],z:a[1],type:a[2],letter:lesson?lesson[0]:null,word:lesson?lesson[1]:null,found:foundGroundPickupKeys.has(key)};
+  g.visible=!p.found;
+  g.traverse(o=>o.userData.groundPickup=p);groundPickups.push(p);
+  animations.push(t=>{if(!p.found){g.position.y=.12+Math.sin(t*2.7+i)*.035;g.rotation.y=t*.7}});
+ });
+}
+function collectGroundPickup(p){
+ if(!p||p.found)return;
+ p.found=true;p.group.visible=false;
+ if(p.type==='letter'){
+  stars++;$('stars').textContent=stars;
+  toast('🔤 Bokstaven '+p.letter+' – '+p.letter+' som i '+p.word+'! +1 stjärna');
+  say('Bokstaven '+p.letter+'. '+p.letter+' som i '+p.word+'. Du fick en stjärna!');
+ }else{
+  coins+=2;$('coins').textContent=coins;toast('✨ Magisk stjärna! +2 mynt');say('Du hittade en magisk stjärna! Du fick två mynt.');
+ }
+ saveProgress();
+}
 function createFerrisWheel(g){
  // Large festival wheel with illuminated spokes and colorful gondolas.
  const frame=mat('#8060c9'), rim=mat('#ffdf82'), hub=mat('#ffe7a0');
