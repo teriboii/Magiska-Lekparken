@@ -65,9 +65,8 @@ jobs:
               await page.waitForTimeout(250);
               await page.keyboard.up('ArrowUp');
               await page.keyboard.press('Space');
-              await page.locator('#jump').dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 });
-              await page.locator('#jump').dispatchEvent('pointerup', { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 });
-              if (await page.locator('[data-move="forward"]').count()) await page.locator('[data-move="forward"]').evaluate(el => el.click());
+              await page.locator('#jump').click();
+              if (await page.locator('[data-move="forward"]').count()) await page.locator('[data-move="forward"]').click();
               await page.waitForTimeout(300);
             }
             const state = await page.evaluate(() => {
