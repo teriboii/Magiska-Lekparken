@@ -54,9 +54,9 @@ func _process(delta: float) -> void:
 					nearest_distance = distance
 					nearest = item
 		if nearest_distance < 5.0:
-				prompt_label.text = "Tryck E / INTERAGERA: %s" % nearest.label
-			else:
-				prompt_label.text = "Utforska parken och leta stjärnor!"
+			prompt_label.text = "Tryck E / INTERAGERA: %s" % nearest.label
+		else:
+			prompt_label.text = "Utforska parken och leta stjärnor!"
 		if Input.is_action_just_pressed("interact") and nearest_distance < 5.0 and not nearest.is_empty():
 			_interact_with(nearest)
 	_update_extended_world(delta)
