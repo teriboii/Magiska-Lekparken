@@ -805,7 +805,7 @@ func _build_fairy_details() -> void:
 				frame_material.emission_enabled = true
 				frame_material.emission = Color(0.95, 0.55, 0.12)
 				frame_material.emission_energy_multiplier = 0.22
-				var window_x := side * 1.6
+				var window_x: float = float(side) * 1.6
 				for trim in [
 					Vector3(window_x, level + 0.45, -2.51), Vector3(window_x, level - 0.45, -2.51),
 					Vector3(window_x - 0.36, level, -2.51), Vector3(window_x + 0.36, level, -2.51)
