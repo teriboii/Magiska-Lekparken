@@ -662,7 +662,6 @@ func _add_local_box(parent: Node3D, node_name: String, pos: Vector3, size: Vecto
 
 	# Solid collision for the actual building shells and fence rails. Decorative
 	# trim stays non-solid, so children can approach doors and attractions.
-	var parent_name := str(parent.name).to_lower()
 	var solid_part := part_name.contains("mainhouse") or part_name.contains("housebody") or part_name.contains("mainhall") or part_name.contains("kioskbody") or part_name.contains("fencepost") or part_name.contains("fencerail") or part_name.contains("wallsegment")
 	if solid_part:
 		var body := StaticBody3D.new()
@@ -1391,7 +1390,7 @@ func _update_extended_world(delta: float) -> void:
 					car.rotation.y = -car_phase * 0.7
 		elif n.name.begins_with("FountainDrop_"):
 			var drop_phase := float(n.get_meta("phase", 0.0))
-			n.position = Vector3(cos(drop_phase + extended_time * 0.65) * 0.5, 1.35 + absf(sin(extended_time * 2.0 + drop_phase)) * 0.75, sin(drop_phase + extended_time * 0.65) * 0.5
+			n.position = Vector3(cos(drop_phase + extended_time * 0.65) * 0.5, 1.35 + absf(sin(extended_time * 2.0 + drop_phase)) * 0.75, sin(drop_phase + extended_time * 0.65) * 0.5)
 		elif n.name.begins_with("FairyMote_"):
 			n.position.y = 1.8 + sin(extended_time * 1.6 + float(n.get_meta("phase", 0.0))) * 0.65
 			n.rotation.y += delta * 0.7
