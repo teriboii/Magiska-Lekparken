@@ -87,6 +87,9 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color(0.72, 0.79, 0.9)
 	env.ambient_light_energy = 0.65
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.42
+	env.glow_strength = 0.78
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
 	env.fog_enabled = true
@@ -329,7 +332,32 @@ func _create_carousel(pos: Vector3) -> void:
 		horse.mesh = horse_mesh
 		horse.position = Vector3(cos(angle) * 2.15, 1.75, sin(angle) * 2.15)
 		horse.material_override = _material([Color(0.95, 0.3, 0.28), Color(0.22, 0.62, 0.95), Color(1, 0.78, 0.2), Color(0.58, 0.32, 0.82)][i % 4])
+		horse.rotation.y = -angle
+		horse.rotation.z = PI / 2.0
 		ride.add_child(horse)
+		var horse_head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.17
+		head_mesh.height = 0.32
+		horse_head.mesh = head_mesh
+		horse_head.position = Vector3(cos(angle) * 2.43, 2.05, sin(angle) * 2.43)
+		horse_head.material_override = _material([Color(0.95, 0.3, 0.28), Color(0.22, 0.62, 0.95), Color(1, 0.78, 0.2), Color(0.58, 0.32, 0.82)][i % 4])
+		ride.add_child(horse_head)
+	for i in 16:
+		var angle := TAU * float(i) / 16.0
+		var bulb := MeshInstance3D.new()
+		var bulb_mesh := SphereMesh.new()
+		bulb_mesh.radius = 0.075
+		bulb_mesh.height = 0.15
+		bulb.mesh = bulb_mesh
+		bulb.position = Vector3(cos(angle) * 2.68, 3.61, sin(angle) * 2.68)
+		var bulb_mat := StandardMaterial3D.new()
+		bulb_mat.albedo_color = Color(1.0, 0.85, 0.48) if i % 2 == 0 else Color(0.55, 0.9, 1.0)
+		bulb_mat.emission_enabled = true
+		bulb_mat.emission = bulb_mat.albedo_color
+		bulb_mat.emission_energy_multiplier = 1.15
+		bulb.material_override = bulb_mat
+		ride.add_child(bulb)
 	ride_nodes.append(ride)
 
 func _create_ferris_wheel(pos: Vector3) -> void:
@@ -358,6 +386,19 @@ func _create_ferris_wheel(pos: Vector3) -> void:
 		spoke.rotation.z = -angle
 		var gondola := _add_local_box(wheel, "Gondola_%02d" % i, Vector3(cos(angle) * 2.7, sin(angle) * 2.7, 0), Vector3(0.7, 0.65, 0.6), [Color(0.95, 0.25, 0.3), Color(0.22, 0.6, 0.9), Color(0.98, 0.78, 0.2)][i % 3])
 		gondola.rotation.z = -angle
+		var lamp := MeshInstance3D.new()
+		var lamp_mesh := SphereMesh.new()
+		lamp_mesh.radius = 0.085
+		lamp_mesh.height = 0.17
+		lamp.mesh = lamp_mesh
+		lamp.position = Vector3(cos(angle) * 2.82, sin(angle) * 2.82, 0)
+		var lamp_mat := StandardMaterial3D.new()
+		lamp_mat.albedo_color = [Color(1.0, 0.43, 0.58), Color(0.45, 0.88, 1.0), Color(1.0, 0.84, 0.38)][i % 3]
+		lamp_mat.emission_enabled = true
+		lamp_mat.emission = lamp_mat.albedo_color
+		lamp_mat.emission_energy_multiplier = 1.25
+		lamp.material_override = lamp_mat
+		wheel.add_child(lamp)
 	ride_nodes.append(ride)
 
 func _create_haunted_manor(pos: Vector3) -> void:
@@ -686,12 +727,17 @@ func _build_fairy_details() -> void:
 	if castle:
 		for side in [-1.0, 1.0]:
 			for level in [1.8, 3.0]:
-				var frame := _add_local_box(castle, "CastleWindowFrame", Vector3(side * 1.6, level, -2.51), Vector3(0.82, 0.98, 0.12), Color(1.0, 0.78, 0.32))
 				var frame_material := _material(Color(1.0, 0.78, 0.32))
 				frame_material.emission_enabled = true
 				frame_material.emission = Color(0.95, 0.55, 0.12)
 				frame_material.emission_energy_multiplier = 0.22
-				frame.material_override = frame_material
+				var window_x := side * 1.6
+				for trim in [
+					Vector3(window_x, level + 0.45, -2.51), Vector3(window_x, level - 0.45, -2.51),
+					Vector3(window_x - 0.36, level, -2.51), Vector3(window_x + 0.36, level, -2.51)
+				]:
+					var frame := _add_local_box(castle, "CastleWindowFrame", trim, Vector3(0.1, 0.1, 0.12), Color(1.0, 0.78, 0.32))
+					frame.material_override = frame_material
 			for i in 4:
 				_add_local_box(castle, "CastleCrenellation", Vector3(side * (2.1 + float(i) * 0.45), 4.9, -0.1), Vector3(0.32, 0.55, 0.38), Color(0.67, 0.5, 0.82))
 		for i in 5:
