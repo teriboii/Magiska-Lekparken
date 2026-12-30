@@ -547,24 +547,24 @@ func _interact_with(item: Dictionary) -> void:
 			if not collected_keys.has("Nyckel_Spokherrgarden"):
 				status_label.text = "Dörren är låst! Leta efter den gyllene nyckeln som glimmar nära herrgården. 🗝️"
 			elif not collected_keys.has("Spokvan_Hjalpt"):
-				status_label.text = "Nyckeln passar! Du tröstar det lilla spöket och blir dess vän. 👻💜"
-				_speak_swedish("Det lilla spöket är ledset. Var snäll och hjälp det!")
-				coins += 1
+				status_label.text = "Nyckeln passar! Du tröstar det lilla spöket och blir dess vän. Du får 3 vänskapsmynt! 👻💜"
+				_speak_swedish("Du tröstade spöket och blev dess vän. Du får tre vänskapsmynt!")
+				coins += 3
 				collected_keys.append("Spokvan_Hjalpt")
 				_save_progress()
 				_update_quest_hud()
 			else:
-				status_label.text = "Du hjälpte spöket och blev herrgårdens hedersgäst! Här får du 2 vänskapsmynt! ⭐"
-				coins += 2
-				_save_progress()
+				status_label.text = "Spöket vinkar glatt åt sin vän! Ditt vänskapsuppdrag är redan klart. 👻⭐"
+				_speak_swedish("Hej min vän! Tack för att du var snäll.")
 				_update_quest_hud()
 		"manor_key":
 			if collected_keys.has("Nyckel_Spokherrgarden"):
-				status_label.text = "Du har redan hittat nyckeln! Gå till spökherrgården. 🗝️"
+				status_label.text = "Du har redan hittat nyckeln! Den finns säkert i din ficka. Gå till spökherrgården. 🗝️"
 			else:
 				collected_keys.append("Nyckel_Spokherrgarden")
 				coins += 2
 				status_label.text = "Du hittade den gyllene nyckeln! +2 mynt. Gå till spökherrgården och hjälp spöket. 🗝️✨"
+				_speak_swedish("Du hittade den gyllene nyckeln. Gå till spökherrgården och hjälp spöket.")
 				var key_node := get_node_or_null("GylleneNyckeln")
 				if key_node:
 					key_node.queue_free()
