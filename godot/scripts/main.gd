@@ -1125,6 +1125,14 @@ func _create_bumper_cars(pos: Vector3) -> void:
 	for i in 5:
 		var car := _add_local_box(g, "Car_%d" % i, Vector3(-3.2 + i * 1.55, 0.52, sin(i * 2.0) * 1.1), Vector3(0.9, 0.48, 0.75), [Color(0.95,0.25,0.42), Color(0.22,0.76,0.9), Color(0.95,0.78,0.2)][i % 3])
 		car.rotation.y = i * 0.4
+		# Visible cockpit and four rubber wheels, attached to the car so they steer with it.
+		_add_local_box(car, "Seat", Vector3(0, 0.28, 0.04), Vector3(0.46, 0.22, 0.42), Color(0.16, 0.14, 0.24))
+		_add_local_box(car, "Dashboard", Vector3(0, 0.23, -0.22), Vector3(0.52, 0.12, 0.12), Color(0.98, 0.84, 0.42))
+		_add_local_cylinder(car, "SteeringWheel", 0.12, 0.045, Vector3(0, 0.34, -0.23), Color(0.12, 0.12, 0.16))
+		for wheel_x in [-0.38, 0.38]:
+			for wheel_z in [-0.25, 0.25]:
+				var tire := _add_local_cylinder(car, "Tire", 0.16, 0.12, Vector3(wheel_x, -0.12, wheel_z), Color(0.08, 0.08, 0.12))
+				tire.rotation.z = PI / 2.0
 	_register_interactable(g, "Radiobilarna", "bumper")
 	extended_animated.append(g)
 
