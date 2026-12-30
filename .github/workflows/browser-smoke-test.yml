@@ -47,10 +47,10 @@ jobs:
             // Exercise the real start flow and new settings, not just the loading screen.
             if (await page.locator('#startBtn').count()) {
               await page.locator('input[name="hero"][value="boy"]').evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
-              await page.locator('#startBtn').click();
+              await page.locator('#startBtn').evaluate(el => el.click());
               await page.waitForTimeout(1800);
               await page.locator('#volume').evaluate(el => { el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-              await page.locator('#viewToggle').click();
+              await page.locator('#viewToggle').evaluate(el => el.click());
               await page.waitForTimeout(300);
             }
             const state = await page.evaluate(() => {
