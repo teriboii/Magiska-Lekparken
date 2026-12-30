@@ -20,6 +20,7 @@ func _ready() -> void:
 	_find_swedish_voice()
 	_build_park()
 	_build_extended_park()
+	_build_fairy_details()
 	_build_player()
 	_build_hud()
 	player.set_physics_process(false)
@@ -272,6 +273,9 @@ func _add_box(node_name: String, position: Vector3, size: Vector3, color: Color,
 	if node_name == "Grass":
 		material.albedo_texture = load("res://assets/textures/grass.svg") as Texture2D
 		material.uv1_scale = Vector3(12, 12, 12)
+	elif node_name.contains("Path") or node_name.contains("Step"):
+		material.albedo_texture = load("res://assets/textures/path_stone.svg") as Texture2D
+		material.uv1_scale = Vector3(4, 4, 4)
 	mesh_instance.material_override = material
 	root.add_child(mesh_instance)
 	if collision:
@@ -644,6 +648,137 @@ func _build_extended_park() -> void:
 	_create_treasures_and_letters()
 	_create_parents()
 	_create_night_sky()
+
+
+func _build_fairy_details() -> void:
+	# Hand-built storybook details: tiled paths, warm lanterns, flower beds and drifting fairy lights.
+	# Keep geometry simple so the scene remains usable on Android tablets.
+	for side in [-1.0, 1.0]:
+		for i in 28:
+			var z := -43.0 + float(i) * 2.25
+			_add_box("PathStone_%d_%d" % [int(side), i], Vector3(side * 3.72, 0.13, z), Vector3(0.18, 0.16, 1.55), Color(0.78, 0.69, 0.57), false)
+	for i in 18:
+		var x := -32.0 + float(i) * 3.75
+		_add_box("FestivalPathStone_%d" % i, Vector3(x, 0.13, -40.75), Vector3(2.0, 0.16, 0.16), Color(0.78, 0.69, 0.57), false)
+
+	var lamp_positions := [
+		Vector3(-5.0, 0, 13), Vector3(5.0, 0, 13),
+		Vector3(-5.0, 0, 4), Vector3(5.0, 0, 4),
+		Vector3(-5.0, 0, -5), Vector3(5.0, 0, -5),
+		Vector3(-5.0, 0, -14), Vector3(5.0, 0, -14),
+		Vector3(-5.0, 0, -23), Vector3(5.0, 0, -23),
+		Vector3(-5.0, 0, -32), Vector3(5.0, 0, -32)
+	]
+	for i in lamp_positions.size():
+		_create_fairy_lantern(lamp_positions[i], i)
+
+	_create_flower_patch(Vector3(-12, 0, 3), 7, 11)
+	_create_flower_patch(Vector3(11, 0, 1), 7, 23)
+	_create_flower_patch(Vector3(-22, 0, -31), 8, 37)
+	_create_flower_patch(Vector3(22, 0, -30), 8, 49)
+	_create_flower_patch(Vector3(-22, 0, -44), 7, 61)
+	_create_flower_patch(Vector3(22, 0, -44), 7, 73)
+	_create_flower_patch(Vector3(-18, 0, 10), 6, 89)
+	_create_flower_patch(Vector3(19, 0, 9), 6, 101)
+
+	# Gold edging, crystal finials and colourful banners make the castle a clear focal point.
+	var castle := get_node_or_null("Fantasislott")
+	if castle:
+		for side in [-1.0, 1.0]:
+			for level in [1.8, 3.0]:
+				var frame := _add_local_box(castle, "CastleWindowFrame", Vector3(side * 1.6, level, -2.51), Vector3(0.82, 0.98, 0.12), Color(1.0, 0.78, 0.32))
+				frame.material_override.emission_enabled = true
+				frame.material_override.emission = Color(0.95, 0.55, 0.12)
+				frame.material_override.emission_energy_multiplier = 0.22
+			for i in 4:
+				_add_local_box(castle, "CastleCrenellation", Vector3(side * (2.1 + float(i) * 0.45), 4.9, -0.1), Vector3(0.32, 0.55, 0.38), Color(0.67, 0.5, 0.82))
+		for i in 5:
+			var banner := _add_local_box(castle, "RainbowBanner", Vector3(-2.0 + float(i), 3.9, -2.58), Vector3(0.16, 0.9, 0.08), [Color(1.0, 0.3, 0.52), Color(1.0, 0.7, 0.2), Color(0.35, 0.85, 1.0), Color(0.62, 0.42, 0.95), Color(0.4, 0.9, 0.55)][i])
+			banner.rotation.z = 0.08 if i % 2 == 0 else -0.08
+
+	# Emissive motes are cheaper than dozens of real-time lights on mobile GPUs.
+	for i in 22:
+		var mote := Node3D.new()
+		mote.name = "FairyMote_%02d" % i
+		var phase := float(i) * 0.71
+		mote.position = Vector3(-24.0 + float((i * 13) % 49), 1.8, -43.0 + float((i * 17) % 74))
+		mote.set_meta("phase", phase)
+		var orb := MeshInstance3D.new()
+		var orb_mesh := SphereMesh.new()
+		orb_mesh.radius = 0.075 if i % 3 == 0 else 0.055
+		orb_mesh.height = orb_mesh.radius * 2.0
+		orb.mesh = orb_mesh
+		var glow := StandardMaterial3D.new()
+		glow.albedo_color = [Color(1.0, 0.82, 0.35), Color(0.55, 0.9, 1.0), Color(0.95, 0.58, 1.0)][i % 3]
+		glow.emission_enabled = true
+		glow.emission = glow.albedo_color
+		glow.emission_energy_multiplier = 1.4
+		orb.material_override = glow
+		mote.add_child(orb)
+		add_child(mote)
+		extended_animated.append(mote)
+
+func _create_fairy_lantern(pos: Vector3, index: int) -> void:
+	var lamp := Node3D.new()
+	lamp.name = "FairyLantern_%02d" % index
+	lamp.position = pos
+	add_child(lamp)
+	_add_local_cylinder(lamp, "LanternPost", 0.09, 2.3, Vector3(0, 1.15, 0), Color(0.22, 0.16, 0.32))
+	_add_local_cylinder(lamp, "LanternBase", 0.24, 0.16, Vector3(0, 0.12, 0), Color(0.72, 0.53, 0.26))
+	_add_local_cylinder(lamp, "LanternCap", 0.28, 0.13, Vector3(0, 2.35, 0), Color(0.82, 0.61, 0.28))
+	var glass := MeshInstance3D.new()
+	var glass_mesh := SphereMesh.new()
+	glass_mesh.radius = 0.2
+	glass_mesh.height = 0.42
+	glass.mesh = glass_mesh
+	glass.position.y = 2.08
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(1.0, 0.78, 0.35)
+	glass_mat.emission_enabled = true
+	glass_mat.emission = Color(1.0, 0.56, 0.16)
+	glass_mat.emission_energy_multiplier = 1.0
+	glass.material_override = glass_mat
+	lamp.add_child(glass)
+	var light := OmniLight3D.new()
+	light.name = "WarmGlow"
+	light.position.y = 2.05
+	light.light_color = Color(1.0, 0.69, 0.32)
+	light.light_energy = 0.38
+	light.omni_range = 4.0
+	lamp.add_child(light)
+
+func _create_flower_patch(center: Vector3, flower_count: int, seed_value: int) -> void:
+	var bed := Node3D.new()
+	bed.name = "StorybookFlowerBed_%d" % seed_value
+	bed.position = center
+	add_child(bed)
+	_add_local_cylinder(bed, "FlowerBedRim", 1.55, 0.18, Vector3(0, 0.09, 0), Color(0.48, 0.29, 0.2))
+	_add_local_cylinder(bed, "FlowerBedSoil", 1.42, 0.12, Vector3(0, 0.19, 0), Color(0.25, 0.19, 0.12))
+	var flower_colors := [Color(1.0, 0.35, 0.55), Color(1.0, 0.77, 0.22), Color(0.56, 0.73, 1.0), Color(0.95, 0.86, 1.0), Color(0.98, 0.48, 0.2)]
+	for i in flower_count:
+		var angle := float(i) * 2.399 + float(seed_value) * 0.1
+		var radius := 0.35 + float((i * 7 + seed_value) % 10) * 0.095
+		var p := Vector3(cos(angle) * radius, 0.32 + float(i % 3) * 0.04, sin(angle) * radius)
+		_add_local_cylinder(bed, "FlowerStem", 0.025, 0.34, p + Vector3(0, -0.08, 0), Color(0.18, 0.45, 0.2))
+		var petal_color: Color = flower_colors[(i + seed_value) % flower_colors.size()]
+		for petal in 5:
+			var bloom := MeshInstance3D.new()
+			var bloom_mesh := SphereMesh.new()
+			bloom_mesh.radius = 0.09
+			bloom_mesh.height = 0.12
+			bloom.mesh = bloom_mesh
+			var petal_angle := TAU * float(petal) / 5.0
+			bloom.position = p + Vector3(cos(petal_angle) * 0.105, 0.04, sin(petal_angle) * 0.105)
+			bloom.material_override = _material(petal_color)
+			bed.add_child(bloom)
+		var center_bloom := MeshInstance3D.new()
+		var center_mesh := SphereMesh.new()
+		center_mesh.radius = 0.055
+		center_mesh.height = 0.08
+		center_bloom.mesh = center_mesh
+		center_bloom.position = p + Vector3(0, 0.06, 0)
+		center_bloom.material_override = _material(Color(1.0, 0.88, 0.43))
+		bed.add_child(center_bloom)
 
 func _register_interactable(node: Node3D, label: String, kind: String) -> void:
 	interactables.append({"node": node, "label": label, "kind": kind})
@@ -1070,6 +1205,9 @@ func _update_extended_world(delta: float) -> void:
 				train.position = Vector3(cos(extended_time * 0.7) * 4.0, 1.35 + sin(extended_time * 2.1) * 0.32, sin(extended_time * 0.7) * 2.4)
 		elif n.name == "Tekoppar":
 			n.rotation.y += delta * 0.42
+		elif n.name.begins_with("FairyMote_"):
+			n.position.y = 1.8 + sin(extended_time * 1.6 + float(n.get_meta("phase", 0.0))) * 0.65
+			n.rotation.y += delta * 0.7
 	for animal in extended_animals:
 		if is_instance_valid(animal):
 			animal.position.y = absf(sin(extended_time * 2.0 + animal.position.x)) * 0.08
