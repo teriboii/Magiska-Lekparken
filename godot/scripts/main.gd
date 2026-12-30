@@ -687,9 +687,11 @@ func _build_fairy_details() -> void:
 		for side in [-1.0, 1.0]:
 			for level in [1.8, 3.0]:
 				var frame := _add_local_box(castle, "CastleWindowFrame", Vector3(side * 1.6, level, -2.51), Vector3(0.82, 0.98, 0.12), Color(1.0, 0.78, 0.32))
-				frame.material_override.emission_enabled = true
-				frame.material_override.emission = Color(0.95, 0.55, 0.12)
-				frame.material_override.emission_energy_multiplier = 0.22
+				var frame_material := _material(Color(1.0, 0.78, 0.32))
+				frame_material.emission_enabled = true
+				frame_material.emission = Color(0.95, 0.55, 0.12)
+				frame_material.emission_energy_multiplier = 0.22
+				frame.material_override = frame_material
 			for i in 4:
 				_add_local_box(castle, "CastleCrenellation", Vector3(side * (2.1 + float(i) * 0.45), 4.9, -0.1), Vector3(0.32, 0.55, 0.38), Color(0.67, 0.5, 0.82))
 		for i in 5:
