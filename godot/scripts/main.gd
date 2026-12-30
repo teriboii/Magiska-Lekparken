@@ -1551,12 +1551,23 @@ func _start_ride(item: Dictionary) -> void:
 	ride_return_rotation = player.rotation
 	bumper_car = null
 	if active_ride == "bumper":
-		# Put the child directly inside a real car; the player controls this car until exiting.
+		# Put the avatar's body down into the cockpit; the player root is aligned
+		# with the car chassis, not placed on top of the seat.
 		bumper_car = target.get_node_or_null("Car_0") as Node3D
 		if is_instance_valid(bumper_car):
 			bumper_car.position = Vector3(0, 0.52, 0)
 			bumper_car.rotation.y = 0.0
-			player.global_position = bumper_car.global_position + Vector3(0, 0.35, 0)
+			bumper_car.set_meta("drive_speed", 0.0)
+			player.global_position = bumper_car.global_position
+			player.global_rotation = bumper_car.global_rotation
+			var hero := player.get_node_or_null("HeroVisual") as Node3D
+			if is_instance_valid(hero):
+				hero.position.y = -0.65
+				# Arms and legs are lowered into a seated pose instead of hanging
+				# above the cockpit like a standing character.
+				for part_name in ["Arm", "Leg", "Shoe"]:
+					for part in hero.find_children(part_name, "MeshInstance3D", true, false):
+						part.position.y -= 0.24
 	elif active_ride == "carousel":
 		# Seat the child on one of the carousel horses rather than orbiting outside the ride.
 		player.global_position = target.to_global(Vector3(2.15, 0.78, 0))
@@ -1610,16 +1621,30 @@ func _update_ride(delta: float) -> void:
 			pos = ride_origin + Vector3(cos(t * 2.0) * 1.0, 0.72, sin(t * 2.0) * 1.0)
 		"bumper":
 			if is_instance_valid(bumper_car):
+				# Read keyboard actions directly and also support the existing on-screen
+				# arrows. Up/W drives forward, Down/S reverses, Left/Right steers.
 				var steer := Input.get_axis("move_left", "move_right")
 				var throttle := Input.get_axis("move_back", "move_forward")
-				# Use the car's own heading; keep the car within the padded arena rails.
-				bumper_car.rotation.y -= steer * delta * 1.9
-				var forward := Vector3(-sin(bumper_car.rotation.y), 0, -cos(bumper_car.rotation.y))
-				bumper_car.position += forward * throttle * delta * 4.0
-				bumper_car.position.x = clampf(bumper_car.position.x, -3.85, 3.85)
-				bumper_car.position.z = clampf(bumper_car.position.z, -2.05, 2.05)
-				pos = bumper_car.global_position + Vector3(0, 0.42, 0)
-				player.rotation.y = bumper_car.global_rotation.y
+				if absf(steer) < 0.01:
+					steer = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+				if absf(throttle) < 0.01:
+					throttle = float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
+				var touch := player.touch_direction
+				if touch.length() > 0.1:
+					steer = touch.x
+					throttle = -touch.y
+				var speed := float(bumper_car.get_meta("drive_speed", 0.0))
+				speed += throttle * 7.0 * delta
+				speed *= pow(0.985, delta * 60.0)
+				speed = clampf(speed, -2.5, 5.5)
+				bumper_car.set_meta("drive_speed", speed)
+				if absf(speed) > 0.05:
+					bumper_car.rotation.y += steer * delta * (1.15 + minf(1.0, absf(speed) * 0.15)) * signf(speed)
+				var forward := Vector3(sin(bumper_car.rotation.y), 0.0, cos(bumper_car.rotation.y))
+				bumper_car.position.x = clampf(bumper_car.position.x + forward.x * speed * delta, -3.85, 3.85)
+				bumper_car.position.z = clampf(bumper_car.position.z + forward.z * speed * delta, -2.05, 2.05)
+				pos = bumper_car.global_position
+				player.global_rotation.y = bumper_car.global_rotation.y
 			else:
 				pos = ride_origin + Vector3(0, 0.9, 0)
 	player.global_position = pos
@@ -1642,6 +1667,12 @@ func _end_ride() -> void:
 		player.global_position = ride_return_position
 		player.rotation = ride_return_rotation
 		player.set_physics_process(game_started)
+		var hero := player.get_node_or_null("HeroVisual") as Node3D
+		if is_instance_valid(hero):
+			hero.position.y = 0.0
+			for part_name in ["Arm", "Leg", "Shoe"]:
+				for part in hero.find_children(part_name, "MeshInstance3D", true, false):
+					part.position.y += 0.24
 		var camera_pivot := player.get_node_or_null("CameraPivot") as Node3D
 		if camera_pivot:
 			camera_pivot.rotation = Vector3(deg_to_rad(-12.0), 0, 0)
