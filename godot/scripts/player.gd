@@ -31,10 +31,11 @@ func _ready() -> void:
 
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
-	camera_pivot.position = Vector3(0, 1.5, 0)
+	add_child(camera_pivot)
+	camera_pivot.top_level = true
+	camera_pivot.global_position = global_position + Vector3(0, 1.5, 0)
 	camera_pivot.rotation.x = camera_pitch
 	camera_pivot.rotation.y = camera_yaw
-	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
 	camera.position = Vector3(0, 1.1, 4.2)
@@ -54,10 +55,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_view_mode(mode: String) -> void:
 	first_person = mode == "first"
 	if first_person:
-		camera_pivot.position = Vector3(0, 1.55, 0)
+		camera_pivot.global_position = global_position + Vector3(0, 1.55, 0)
 		camera.position = Vector3(0, 0.05, -0.18)
 	else:
-		camera_pivot.position = Vector3(0, 1.5, 0)
+		camera_pivot.global_position = global_position + Vector3(0, 1.5, 0)
 		camera.position = Vector3(0, 1.1, 4.2)
 	if is_instance_valid(hero_visual):
 		hero_visual.visible = not first_person
@@ -66,8 +67,9 @@ func _physics_process(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if touch_direction.length() > 0.1:
 		input_vector = touch_direction.normalized()
-	# Keep camera yaw independent from the character's turning to avoid feedback-spin.
-	camera_pivot.rotation.y = wrapf(camera_yaw - rotation.y, -PI, PI)
+	# The camera pivot is top-level, so player turning cannot feed back into camera yaw.
+	camera_pivot.global_position = global_position + Vector3(0, 1.55 if first_person else 1.5, 0)
+	camera_pivot.rotation.y = camera_yaw
 	camera_pivot.rotation.x = camera_pitch
 	var forward := Vector3(sin(camera_yaw), 0.0, cos(camera_yaw))
 	var right := Vector3(forward.z, 0.0, -forward.x)
@@ -85,7 +87,10 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			jump_requested = false
 	if direction.length() > 0.1:
-		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), clampf(delta * 5.0, 0.0, 1.0))
+		# Rotate only the visible character, never the camera-following physics root.
+		var target_rotation := atan2(direction.x, direction.z)
+		if is_instance_valid(hero_visual):
+			hero_visual.rotation.y = lerp_angle(hero_visual.rotation.y, target_rotation, clampf(delta * 5.0, 0.0, 1.0))
 	move_and_slide()
 
 func set_touch_direction(direction: Vector2) -> void:
