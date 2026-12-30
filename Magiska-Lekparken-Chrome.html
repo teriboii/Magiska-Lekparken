@@ -28,16 +28,16 @@ function makeGroundMap(kind){
  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
  if(kind==='grass'){
   x.fillStyle='#477f58';x.fillRect(0,0,c.width,c.height);
-  for(let i=0;i<3500;i++){const px=Math.random()*512,py=Math.random()*2048,r=2+Math.random()*18;const colors=['#5e9862','#3f754e','#78a76a','#315f49','#89b66d','#537f55'];x.globalAlpha=.12+Math.random()*.32;x.fillStyle=colors[i%colors.length];x.beginPath();x.ellipse(px,py,r,r*(.35+Math.random()*.7),Math.random()*3,0,Math.PI*2);x.fill();}
+  for(let i=0;i<3500;i++){const px=Math.random()*512,py=Math.random()*512,r=2+Math.random()*18;const colors=['#5e9862','#3f754e','#78a76a','#315f49','#89b66d','#537f55'];x.globalAlpha=.12+Math.random()*.32;x.fillStyle=colors[i%colors.length];x.beginPath();x.ellipse(px,py,r,r*(.35+Math.random()*.7),Math.random()*3,0,Math.PI*2);x.fill();}
   // Delicate tiny grass strokes visible at close range.
-  for(let i=0;i<2500;i++){const px=Math.random()*2048,py=Math.random()*2048;x.globalAlpha=.15+Math.random()*.3;x.strokeStyle=i%3?'#a6c77c':'#284e3d';x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*8,py-2-Math.random()*12);x.stroke();}
+  for(let i=0;i<2500;i++){const px=Math.random()*512,py=Math.random()*512;x.globalAlpha=.15+Math.random()*.3;x.strokeStyle=i%3?'#a6c77c':'#284e3d';x.lineWidth=1+Math.random()*2;x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-.5)*8,py-2-Math.random()*12);x.stroke();}
  }else{
   x.fillStyle='#dcae83';x.fillRect(0,0,2048,2048);
   for(let row=0;row<8;row++)for(let col=0;col<4;col++){
    const px=col*128+(row%2)*64,py=row*64;const palette=['#e9c39b','#d7a27b','#efcda3','#c99170','#e3b58a'];x.fillStyle=palette[(row*7+col*3)%palette.length];x.globalAlpha=.5;x.fillRect(px+3,py+3,120,56);
    x.globalAlpha=.26;x.strokeStyle='#9f725f';x.lineWidth=3;x.strokeRect(px+3,py+3,120,56);
   }
-  for(let i=0;i<4500;i++){x.globalAlpha=Math.random()*.28;x.fillStyle=i%2?'#fff0ce':'#986b55';x.beginPath();x.arc(Math.random()*2048,Math.random()*2048,1+Math.random()*4,0,Math.PI*2);x.fill();}
+  for(let i=0;i<4500;i++){x.globalAlpha=Math.random()*.28;x.fillStyle=i%2?'#fff0ce':'#986b55';x.beginPath();x.arc(Math.random()*512,Math.random()*512,1+Math.random()*4,0,Math.PI*2);x.fill();}
  }
  x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;return t;
 }
