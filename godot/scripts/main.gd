@@ -155,7 +155,7 @@ func _build_hud() -> void:
 	quest_label = Label.new()
 	quest_label.name = "QuestProgress"
 	quest_label.position = Vector2(18, 124)
-	quest_label.custom_minimum_size = Vector2(320, 36)
+	quest_label.custom_minimum_size = Vector2(420, 66)
 	quest_label.add_theme_font_size_override("font_size", 17)
 	quest_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
 	layer.add_child(quest_label)
@@ -552,10 +552,12 @@ func _interact_with(item: Dictionary) -> void:
 				coins += 1
 				collected_keys.append("Spokvan_Hjalpt")
 				_save_progress()
+				_update_quest_hud()
 			else:
 				status_label.text = "Du hjälpte spöket och blev herrgårdens hedersgäst! Här får du 2 vänskapsmynt! ⭐"
 				coins += 2
 				_save_progress()
+				_update_quest_hud()
 		"manor_key":
 			if collected_keys.has("Nyckel_Spokherrgarden"):
 				status_label.text = "Du har redan hittat nyckeln! Gå till spökherrgården. 🗝️"
@@ -567,6 +569,7 @@ func _interact_with(item: Dictionary) -> void:
 				if key_node:
 					key_node.queue_free()
 				_save_progress()
+				_update_quest_hud()
 		"kiosk":
 			status_label.text = "Välkommen till kiosken! Du har %d mynt. Välj något färgglatt! 🍭" % coins
 		"slide":
@@ -1558,7 +1561,12 @@ func _update_quest_hud() -> void:
 	if not is_instance_valid(quest_label):
 		return
 	var count := _count_collected_letters()
-	if count >= 6:
-		quest_label.text = "✅ Bokstavsjakten klar! Alla 6 bokstäver hittade"
+	var letters_status := "✅ Bokstavsjakten klar! Alla 6 bokstäver hittade" if count >= 6 else "🔤 Bokstavsjakten: A–F (%d/6)" % count
+	var manor_status := ""
+	if collected_keys.has("Spokvan_Hjalpt"):
+		manor_status = "👻 Spökherrgården: spöket har fått en vän!"
+	elif collected_keys.has("Nyckel_Spokherrgarden"):
+		manor_status = "🗝️ Spökherrgården: gå till herrgården och hjälp spöket"
 	else:
-		quest_label.text = "🔤 Uppdrag: hitta bokstäverna A–F (%d/6)" % count
+		manor_status = "🗝️ Uppdrag: hitta den gyllene nyckeln"
+	quest_label.text = letters_status + "\n" + manor_status
