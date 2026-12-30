@@ -191,7 +191,7 @@ function createCastle(g){
  animations.push(t=>{const target=castleController&&castleController.open?1.18:0;doors.forEach(d=>{d.hinge.rotation.y+=(d.side*(target)-d.hinge.rotation.y)*.09});chestLids.forEach((lid,i)=>{const a=castleController&&castleController.chestsOpen?-.82:0;lid.rotation.x+=(a-lid.rotation.x)*.06});halo.rotation.z=t*.22;halo.rotation.x=Math.PI/2+Math.sin(t*.6)*.12;crystals.forEach((c,i)=>{c.rotation.y=t*1.1+i;c.position.y=3.7+(i%5)*.68+Math.sin(t*1.6+i)*.16});glitter.forEach(o=>{o.sp.position.x=Math.cos(o.a+t*.22)*o.r;o.sp.position.z=Math.sin(o.a+t*.22)*o.r;o.sp.position.y=o.y+Math.sin(t*2+o.phase)*.3;o.sp.rotation.x=t+o.phase;o.sp.rotation.y=t*1.5+o.phase});bedroomSparkles.forEach(o=>{o.sp.position.y=o.y+Math.sin(t*2+o.phase)*.12;o.sp.rotation.y=t+o.phase});});
 }
 function createTrain(g){
- const train=new THREE.Group();scene.add(train);g.userData.train=train;const engine=new THREE.Group();train.add(engine),cars=[],smoke=[],wheels=[];
+ const train=new THREE.Group();scene.add(train);g.userData.train=train;const engine=new THREE.Group(),cars=[],smoke=[],wheels=[];train.add(engine);
  const gold=mat('#ffda71'),metal=mat('#b9a6d9'),dark=mat('#52365f'),pink=mat('#ff72ad'),cream=mat('#fff0cb'),blue=mat('#65dff4'),wheelMat=mat('#302348'),windowMat=new THREE.MeshStandardMaterial({color:'#a7f1ff',emissive:'#3cbad8',emissiveIntensity:.42,roughness:.22});
  // A classic steam engine silhouette with a rounded boiler and front cowcatcher.
  box(1.55,.18,1.35,metal,0,.39,0,engine);box(1.46,.12,1.22,gold,0,.49,0,engine);box(1.42,.55,1.04,pink,0,.72,0,engine);box(1.48,.075,1.1,gold,0,.43,0,engine);
