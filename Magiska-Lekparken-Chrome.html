@@ -479,9 +479,9 @@ function createHauntedHouse(g){
  box(.16,1.85,1.55,roomWall,-1.25,1.02,4.1,g);box(.16,1.85,1.55,roomWall,-1.25,1.02,6.85,g);
  box(.16,1.85,1.2,roomWall,1.35,1.02,4.28,g);box(.16,1.85,1.2,roomWall,1.35,1.02,6.95,g);
  // Friendly glowing floor markers guide children through each room.
- for(const [rx,rz,col] of [[-2.65,4.45,'#9be9ff'],[0,4.45,'#ffe18a'],[2.65,4.45,'#ff9ee2']]){
+ const roomMarkers=[];for(const [rx,rz,col] of [[-2.65,4.45,'#9be9ff'],[0,4.45,'#ffe18a'],[2.65,4.45,'#ff9ee2']]){
   const marker=mesh(new THREE.CircleGeometry(.38,24),mat(col),rx,.225,rz,g);marker.rotation.x=-Math.PI/2;
-  const ring=mesh(new THREE.TorusGeometry(.42,.035,6,24),mat('#f6d8ff'),rx,.24,rz,g);ring.rotation.x=Math.PI/2;
+  const ring=mesh(new THREE.TorusGeometry(.42,.035,6,24),mat('#f6d8ff'),rx,.24,rz,g);ring.rotation.x=Math.PI/2;roomMarkers.push({marker,ring,phase:roomMarkers.length*1.7});
  }
  // Puzzle room: oversized rune stones; secret room: treasure chest and jewel.
  for(let i=0;i<3;i++){const rune=mesh(new THREE.OctahedronGeometry(.22,0),glow,-.05+i*.48,.62,5.9,g);rune.rotation.z=.25*i;}
@@ -495,7 +495,8 @@ function createHauntedHouse(g){
  }
  const eye=sphere(.13,mat('#ff3d87'),0,3.1,1.92,g);eye.material.emissive=new THREE.Color('#ff155e');eye.material.emissiveIntensity=1.4;const bats=[];
  for(let i=0;i<5;i++){const b=mesh(new THREE.ConeGeometry(.15,.38,3),mat('#241d34'),-1.6+i*.8,4.8+(i%2)*.45,.5,g);b.rotation.z=Math.PI;bats.push(b)}
- animations.push(t=>{eye.material.emissiveIntensity=.6+.9*(.5+.5*Math.sin(t*2));bats.forEach((b,i)=>{b.position.y=4.8+(i%2)*.45+Math.sin(t*1.6+i)*.15;b.rotation.z=Math.PI+Math.sin(t+i)*.1});ghost.position.x=.1+Math.sin(t*.72)*.72;ghost.position.y=.05+Math.sin(t*2.1)*.14;ghost.rotation.y=Math.sin(t*.8)*.22;ghostMat.emissiveIntensity=.35+.55*(.5+.5*Math.sin(t*2.7));floatingStar.rotation.y=t*1.5;floatingStar.position.y=1.25+Math.sin(t*2.2)*.14;lantern.material.emissiveIntensity=1.2+.8*(.5+.5*Math.sin(t*3));doorPivot.rotation.y=-.025-.025*(.5+.5*Math.sin(t*.7))});
+ g.userData.hauntedDoor=doorPivot;g.userData.openHauntedDoor=()=>{g.userData.doorOpen=true;};
+ animations.push(t=>{eye.material.emissiveIntensity=.6+.9*(.5+.5*Math.sin(t*2));bats.forEach((b,i)=>{b.position.y=4.8+(i%2)*.45+Math.sin(t*1.6+i)*.15;b.rotation.z=Math.PI+Math.sin(t+i)*.1});ghost.position.x=.1+Math.sin(t*.72)*.72;ghost.position.y=.05+Math.sin(t*2.1)*.14;ghost.rotation.y=Math.sin(t*.8)*.22;ghostMat.emissiveIntensity=.35+.55*(.5+.5*Math.sin(t*2.7));floatingStar.rotation.y=t*1.5;floatingStar.position.y=1.25+Math.sin(t*2.2)*.14;lantern.material.emissiveIntensity=1.2+.8*(.5+.5*Math.sin(t*3));const doorTarget=g.userData.doorOpen?-.95:-.025;doorPivot.rotation.y+= (doorTarget-doorPivot.rotation.y)*.07;roomMarkers.forEach(m=>{const pulse=1+Math.sin(t*2.4+m.phase)*.08;m.ring.scale.setScalar(pulse);m.marker.material.emissiveIntensity=.15+.22*(.5+.5*Math.sin(t*2+m.phase));});tinyKey.rotation.y=t*1.8;jewel.material.emissiveIntensity=1.2+.9*(.5+.5*Math.sin(t*3.1));});
 }
 function createBumperCars(g){
  const floor=mat('#403b68'),edge=mat('#ffda71'),roof=mat('#7152a0'),steel=mat('#b9c6d9'),dark=mat('#27263a');
@@ -764,6 +765,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!started||activePlace||r
 function playEatingAnimation(kind,itemName){const wrapper=new THREE.Group(),snack=new THREE.Group();wrapper.add(snack);camera.add(wrapper);const color=kind==='ice'?'#ff8fc7':'#ffcf68';if(kind==='ice'){const cone=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,12),mat('#c98a52'));cone.rotation.x=Math.PI;cone.position.y=-.12;snack.add(cone);sphere(.16,mat(color),0,.06,0,snack);for(let i=0;i<5;i++)sphere(.018,mat('#fff4b7'),Math.cos(i*1.25)*.1,.12+Math.sin(i*1.25)*.05,Math.sin(i*1.25)*.1,snack)}else{cylinder(.025,.025,.3,mat('#fff3da'),0,-.1,0,8,snack);const lolly=sphere(.16,mat(color),0,.1,0,snack);lolly.material.emissive=new THREE.Color(color);lolly.material.emissiveIntensity=.35}let start=0;const animation=t=>{if(!start)start=t;const k=Math.min(1,(t-start)/1.9);wrapper.position.set((1-k)*.48,(1-k)*-.38-.04,-1.05+k*.55);wrapper.rotation.set(-.2+k*.35,Math.sin(k*8)*.1,Math.sin(k*5)*.08);wrapper.scale.setScalar(Math.max(.001,1-k*.98));if(k>=1){camera.remove(wrapper);const ix=animations.indexOf(animation);if(ix>=0)animations.splice(ix,1);toast('😋 Mums! Du åt upp '+itemName+'.')}};animations.push(animation);say('Mums! Nu äter vi '+itemName+'.')}
 function directInteract(p){
  if(p.id==='hauntedHouse'){
+  if(p.group.userData.openHauntedDoor)p.group.userData.openHauntedDoor();
   try{const C=window.AudioContext||window.webkitAudioContext;if(C){const ac=audioCtx||(audioCtx=new C());if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),gain=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(420,ac.currentTime);o.frequency.exponentialRampToValueAtTime(180,ac.currentTime+.42);gain.gain.setValueAtTime(.0001,ac.currentTime);gain.gain.exponentialRampToValueAtTime(.035,ac.currentTime+.04);gain.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.5);o.connect(gain);gain.connect(ac.destination);o.start();o.stop(ac.currentTime+.52);}}catch(e){}
   activePlace=p;
   const step=p.group.userData.hauntedQuestStep||0;
