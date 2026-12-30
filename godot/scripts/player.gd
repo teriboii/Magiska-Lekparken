@@ -70,9 +70,9 @@ func _physics_process(delta: float) -> void:
 	camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
 	# Godot cameras look along local -Z; movement follows the visible camera direction.
 	var forward := Vector3(-sin(camera_yaw), 0.0, -cos(camera_yaw))
-	var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw) * -1.0)
+	var right := Vector3(cos(camera_yaw), 0.0, -sin(camera_yaw))
 	# Input.get_vector returns negative Y for the forward action; invert it to match camera forward (-Z).
-	var direction := (right * input_vector.x + forward * input_vector.y).normalized()
+	var direction := (right * input_vector.x + forward * -input_vector.y).normalized()
 	var target_x := direction.x * walk_speed
 	var target_z := direction.z * walk_speed
 	var blend := clampf(acceleration * delta, 0.0, 1.0)
