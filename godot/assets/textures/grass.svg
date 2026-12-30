@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+<rect width="2048" height="2048" fill="#326f35"/>
+<g opacity=".34" fill="#5e9b46">
+<circle cx="80" cy="120" r="44"/><circle cx="280" cy="360" r="70"/><circle cx="530" cy="110" r="36"/><circle cx="720" cy="270" r="54"/><circle cx="930" cy="90" r="46"/><circle cx="1190" cy="340" r="62"/><circle cx="1450" cy="140" r="52"/><circle cx="1740" cy="310" r="68"/><circle cx="1980" cy="120" r="40"/>
+<circle cx="150" cy="730" r="58"/><circle cx="410" cy="590" r="36"/><circle cx="690" cy="820" r="72"/><circle cx="960" cy="620" r="44"/><circle cx="1240" cy="790" r="60"/><circle cx="1510" cy="610" r="40"/><circle cx="1780" cy="850" r="66"/><circle cx="2020" cy="690" r="44"/>
+<circle cx="80" cy="1220" r="62"/><circle cx="330" cy="1430" r="46"/><circle cx="600" cy="1190" r="70"/><circle cx="850" cy="1400" r="42"/><circle cx="1120" cy="1200" r="54"/><circle cx="1400" cy="1460" r="72"/><circle cx="1690" cy="1210" r="48"/><circle cx="1940" cy="1450" r="62"/>
+<circle cx="180" cy="1790" r="48"/><circle cx="460" cy="1950" r="70"/><circle cx="760" cy="1770" r="48"/><circle cx="1030" cy="1980" r="56"/><circle cx="1310" cy="1770" r="68"/><circle cx="1600" cy="1960" r="42"/><circle cx="1860" cy="1770" r="72"/>
+</g>
+<g stroke="#82b957" stroke-width="8" stroke-linecap="round" opacity=".8">
+<path d="M40 80l-14 -34 M60 100l22 -30 M170 230l-8 -38 M320 170l18 -44 M470 300l-20 -40 M600 60l16 -36 M780 400l-9 -42 M860 230l24 -38 M1050 300l-12 -40 M1300 120l20 -32 M1420 400l-15 -44 M1600 230l18 -40 M1850 160l-8 -40 M1980 400l22 -32"/>
+<path d="M120 600l-18 -38 M300 820l18 -40 M510 700l-12 -44 M750 650l20 -36 M920 900l-15 -38 M1110 680l18 -44 M1350 900l-12 -42 M1580 760l22 -36 M1800 660l-10 -40 M1980 920l20 -42"/>
+<path d="M40 1100l18 -40 M260 1280l-12 -42 M460 1110l22 -38 M700 1320l-10 -42 M900 1160l18 -38 M1120 1380l-15 -40 M1320 1120l20 -40 M1540 1300l-12 -42 M1780 1110l20 -36 M1980 1310l-10 -40"/>
+<path d="M100 1600l-14 -40 M350 1740l20 -38 M580 1620l-10 -40 M820 1850l20 -38 M1020 1640l-12 -42 M1250 1880l18 -36 M1480 1650l-12 -42 M1710 1850l20 -40 M1930 1650l-12 -38"/>
+</g>
+<g fill="#c6d86a" opacity=".8"><circle cx="220" cy="250" r="5"/><circle cx="840" cy="540" r="5"/><circle cx="1160" cy="180" r="5"/><circle cx="1500" cy="970" r="5"/><circle cx="300" cy="1000" r="5"/><circle cx="740" cy="1550" r="5"/><circle cx="1210" cy="1590" r="5"/><circle cx="1770" cy="1540" r="5"/></g>
+</svg>
