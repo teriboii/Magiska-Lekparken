@@ -31,11 +31,11 @@ jobs:
       - name: Check JavaScript syntax with line numbers
         run: |
           python3 - <<'PY'
-          import re
           s=open('Magiska-Lekparken-Chrome.html',encoding='utf-8').read()
-          m=re.search(r'<script>([\\s\\S]*?)</script>',s)
-          assert m, 'Game script not found'
-          open('/tmp/magiska-game.js','w',encoding='utf-8').write(m.group(1))
+          start=s.find('<script>',s.find('three.min.js'))
+          end=s.find('</script>',start)
+          assert start >= 0 and end > start, 'Game script not found'
+          open('/tmp/magiska-game.js','w',encoding='utf-8').write(s[start+8:end])
           PY
           node --check /tmp/magiska-game.js
       - name: Launch game in headless Chrome and capture screenshot
