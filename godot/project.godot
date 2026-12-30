@@ -17,6 +17,9 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.48, 0.72, 0.94, 1)
 
+[audio]
+general/text_to_speech=true
+
 [input]
 move_forward={
 "deadzone": 0.2,
