@@ -120,7 +120,7 @@ func _build_park() -> void:
 	_create_carousel(Vector3(15, 0, -13))
 	_create_ferris_wheel(Vector3(29, 0, -15))
 	_create_haunted_manor(Vector3(-31, 0, -25))
-	_create_kiosk(Vector3(12, 0, 9))
+	_create_main_kiosk(Vector3(12, 0, 9))
 	_create_train_track()
 	_create_sign(Vector3(0, 0, 16), "Välkommen till Magiska Lekparken!")
 
@@ -378,7 +378,7 @@ func _create_haunted_manor(pos: Vector3) -> void:
 	sign_label.pixel_size = 0.008
 	house.add_child(sign_label)
 
-func _create_kiosk(pos: Vector3) -> void:
+func _create_main_kiosk(pos: Vector3) -> void:
 	var kiosk := Node3D.new()
 	kiosk.name = "Godiskiosk"
 	kiosk.position = pos
