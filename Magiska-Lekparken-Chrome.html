@@ -22,9 +22,32 @@ const keys={forward:false,back:false,left:false,right:false};let jumpVelocity=0,
 const places=[];const colliders=[];const animations=[];const treasures=[];const friends=[];
 const progressKey='magiskaLekparkenProgressV1';
 let savedProgress={coins:0,stars:0,foundTreasures:[],completedPlaces:[]};
-try{const raw=localStorage.getItem(progressKey);if(raw){const parsed=JSON.parse(raw);savedProgress={coins:Number.isFinite(parsed.coins)?Math.max(0,parsed.coins):0,stars:Number.isFinite(parsed.stars)?Math.max(0,parsed.stars):0,foundTreasures:Array.isArray(parsed.foundTreasures)?parsed.foundTreasures:[],completedPlaces:Array.isArray(parsed.completedPlaces)?parsed.completedPlaces:[]};coins=savedProgress.coins;stars=savedProgress.stars;}}catch(e){console.warn('Framsteg kunde inte läsas:',e)}
-const foundTreasureKeys=new Set(savedProgress.foundTreasures),completedPlaceIds=new Set(savedProgress.completedPlaces);
-function saveProgress(){try{localStorage.setItem(progressKey,JSON.stringify({coins,stars,foundTreasures:treasures.filter(t=>t.found).map(t=>t.key),completedPlaces:places.filter(p=>p.done).map(p=>p.id)}));}catch(e){console.warn('Framsteg kunde inte sparas:',e)}}
+try {
+ const raw=window.localStorage.getItem(progressKey);
+ const parsed=raw ? JSON.parse(raw) : {};
+ savedProgress.coins=Number.isFinite(parsed.coins) ? Math.max(0,parsed.coins) : 0;
+ savedProgress.stars=Number.isFinite(parsed.stars) ? Math.max(0,parsed.stars) : 0;
+ savedProgress.foundTreasures=Array.isArray(parsed.foundTreasures) ? parsed.foundTreasures : [];
+ savedProgress.completedPlaces=Array.isArray(parsed.completedPlaces) ? parsed.completedPlaces : [];
+ coins=savedProgress.coins;
+ stars=savedProgress.stars;
+} catch (error) {
+ console.warn('Framsteg kunde inte läsas:',error);
+}
+const foundTreasureKeys=new Set(savedProgress.foundTreasures);
+const completedPlaceIds=new Set(savedProgress.completedPlaces);
+function saveProgress() {
+ try {
+  window.localStorage.setItem(progressKey,JSON.stringify({
+   coins:coins,
+   stars:stars,
+   foundTreasures:treasures.filter(function(t){return t.found;}).map(function(t){return t.key;}),
+   completedPlaces:places.filter(function(p){return p.done;}).map(function(p){return p.id;})
+  }));
+ } catch (error) {
+  console.warn('Framsteg kunde inte sparas:',error);
+ }
+}
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const materials={grass:mat('#62ca82'),darkGrass:mat('#40a96f'),path:mat('#f2d19a'),pathEdge:mat('#d7a968'),wood:mat('#9a603d'),woodLight:mat('#d49a5e'),pink:mat('#ff85bb'),purple:mat('#8963df'),yellow:mat('#ffdc61'),blue:mat('#5cc9ed'),white:mat('#fff5d8'),green:mat('#319a62'),red:mat('#ff6868'),metal:mat('#6c77a8'),cloud:mat('#f7fbff'),orange:mat('#ff9a4c')};
 window.__launchDebug='entered texture setup';
