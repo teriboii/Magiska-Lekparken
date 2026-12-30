@@ -1,0 +1,51 @@
+name: Build and publish Godot web preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Import Godot project
+        run: godot --headless --editor --path godot --quit
+      - name: Verify main scene starts
+        run: godot --headless --path godot --quit-after 5
+      - name: Export web build
+        run: |
+          mkdir -p godot/build/web
+          godot --headless --path godot --export-release "Web" build/web/index.html
+          touch godot/build/web/.nojekyll
+      - name: Upload web artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: godot/build/web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
