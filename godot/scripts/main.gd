@@ -269,6 +269,9 @@ func _add_box(node_name: String, position: Vector3, size: Vector3, color: Color,
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.88
+	if node_name == "Grass":
+		material.albedo_texture = load("res://assets/textures/grass.svg") as Texture2D
+		material.uv1_scale = Vector3(12, 12, 12)
 	mesh_instance.material_override = material
 	root.add_child(mesh_instance)
 	if collision:
@@ -538,7 +541,16 @@ func _add_local_box(parent: Node3D, node_name: String, pos: Vector3, size: Vecto
 	mesh.size = size
 	mesh_instance.mesh = mesh
 	mesh_instance.position = pos
-	mesh_instance.material_override = _material(color)
+	var material := _material(color)
+	var parent_name := str(parent.name).to_lower()
+	var part_name := node_name.to_lower()
+	if parent_name.contains("castle") or parent_name.contains("slott") or parent_name.contains("spok") or part_name.contains("mainhouse") or part_name.contains("stone"):
+		material.albedo_texture = load("res://assets/textures/castle_stone.svg") as Texture2D
+		material.uv1_scale = Vector3(1.6, 1.6, 1.6)
+	elif part_name.contains("wood") or part_name.contains("door") or part_name.contains("chest") or part_name.contains("post") or part_name.contains("beam") or part_name.contains("fence") or part_name.contains("seat") or part_name.contains("ladder"):
+		material.albedo_texture = load("res://assets/textures/wood.svg") as Texture2D
+		material.uv1_scale = Vector3(1.4, 1.4, 1.4)
+	mesh_instance.material_override = material
 	parent.add_child(mesh_instance)
 	return mesh_instance
 
