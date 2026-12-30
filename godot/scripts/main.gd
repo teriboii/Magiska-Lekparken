@@ -4,6 +4,7 @@ const PlayerController = preload("res://scripts/player.gd")
 
 var player: CharacterBody3D
 var world_time := 0.0
+var train_node: Node3D
 var ride_nodes: Array[Node3D] = []
 
 func _ready() -> void:
@@ -14,6 +15,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	world_time += delta
+	if is_instance_valid(train_node):
+		var train_angle := world_time * 0.12
+		train_node.position = Vector3(cos(train_angle) * 37.0, 0.45, sin(train_angle) * 31.0 - 4.0)
 	for ride in ride_nodes:
 		if is_instance_valid(ride):
 			if ride.name == "Karusell":
@@ -99,6 +103,7 @@ func _build_hud() -> void:
 	controls.columns = 3
 	controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	controls.offset_left = 20
+	controls.offset_top = -190
 	controls.offset_bottom = -18
 	controls.add_theme_constant_override("h_separation", 8)
 	controls.add_theme_constant_override("v_separation", 8)
@@ -258,16 +263,13 @@ func _create_train_track() -> void:
 		var p := Vector3(cos(angle) * 37.0, 0.08, sin(angle) * 31.0 - 4.0)
 		var rail := _add_box("TrainTrack_%02d" % i, p, Vector3(0.55, 0.16, 1.5), Color(0.32, 0.28, 0.25), false)
 		rail.rotation.y = -angle
-	var train := Node3D.new()
-	train.name = "ParkTrain"
-	train.position = Vector3(-37, 0.45, -4)
-	add_child(train)
-	_add_local_box(train, "Engine", Vector3.ZERO, Vector3(1.4, 0.8, 1.7), Color(0.8, 0.18, 0.18))
-	_add_local_cylinder(train, "Stack", 0.18, 0.55, Vector3(0, 0.6, -0.35), Color(0.16, 0.16, 0.17))
-	_add_local_box(train, "Carriage", Vector3(0, 0.0, 1.7), Vector3(1.35, 0.7, 1.7), Color(0.98, 0.72, 0.18))
-	var tween := create_tween().set_loops()
-	tween.tween_property(train, "position", Vector3(37, 0.45, -4), 18.0)
-	tween.tween_property(train, "position", Vector3(-37, 0.45, -4), 18.0)
+	train_node = Node3D.new()
+	train_node.name = "ParkTrain"
+	train_node.position = Vector3(37, 0.45, -4)
+	add_child(train_node)
+	_add_local_box(train_node, "Engine", Vector3.ZERO, Vector3(1.4, 0.8, 1.7), Color(0.8, 0.18, 0.18))
+	_add_local_cylinder(train_node, "Stack", 0.18, 0.55, Vector3(0, 0.6, -0.35), Color(0.16, 0.16, 0.17))
+	_add_local_box(train_node, "Carriage", Vector3(0, 0.0, 1.7), Vector3(1.35, 0.7, 1.7), Color(0.98, 0.72, 0.18))
 
 func _create_sign(pos: Vector3, words: String) -> void:
 	var sign := Node3D.new()
