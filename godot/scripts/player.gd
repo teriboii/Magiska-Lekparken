@@ -8,6 +8,9 @@ extends CharacterBody3D
 var touch_direction := Vector2.ZERO
 var camera_pivot: Node3D
 var camera: Camera3D
+var body_visual: MeshInstance3D
+var first_person := false
+var look_sensitivity := 0.006
 
 func _ready() -> void:
 	name = "Player"
@@ -15,6 +18,7 @@ func _ready() -> void:
 	body_mesh.radius = 0.38
 	body_mesh.height = 1.65
 	var body := MeshInstance3D.new()
+	body_visual = body
 	body.name = "CharacterBodyVisual"
 	body.mesh = body_mesh
 	body.position.y = 0.92
@@ -43,6 +47,25 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 70.0
 	camera_pivot.add_child(camera)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenDrag:
+		camera_pivot.rotation.y -= event.relative.x * look_sensitivity
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-55), deg_to_rad(20))
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		camera_pivot.rotation.y -= event.relative.x * look_sensitivity
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-55), deg_to_rad(20))
+
+func set_view_mode(mode: String) -> void:
+	first_person = mode == "first"
+	if first_person:
+		camera_pivot.position = Vector3(0, 1.55, 0)
+		camera.position = Vector3(0, 0.05, -0.18)
+	else:
+		camera_pivot.position = Vector3(0, 1.45, 0)
+		camera.position = Vector3(0, 1.0, 5.8)
+	if is_instance_valid(body_visual):
+		body_visual.visible = not first_person
 
 func _physics_process(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
