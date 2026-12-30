@@ -29,14 +29,15 @@ func _ready() -> void:
 
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
-	camera_pivot.position = Vector3(0, 1.45, 0)
-	camera_pivot.rotation_degrees.x = -12.0
+	camera_pivot.position = Vector3(0, 1.5, 0)
+	camera_pivot.rotation_degrees.x = -22.0
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "FollowCamera"
-	camera.position = Vector3(0, 1.0, 5.8)
+	camera.position = Vector3(0, 1.1, 4.2)
 	camera.current = true
-	camera.fov = 70.0
+	camera.fov = 82.0
+	camera.far = 500.0
 	camera_pivot.add_child(camera)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -53,8 +54,8 @@ func set_view_mode(mode: String) -> void:
 		camera_pivot.position = Vector3(0, 1.55, 0)
 		camera.position = Vector3(0, 0.05, -0.18)
 	else:
-		camera_pivot.position = Vector3(0, 1.45, 0)
-		camera.position = Vector3(0, 1.0, 5.8)
+		camera_pivot.position = Vector3(0, 1.5, 0)
+		camera.position = Vector3(0, 1.1, 4.2)
 	if is_instance_valid(hero_visual):
 		hero_visual.visible = not first_person
 
