@@ -1,0 +1,110 @@
+name: Godot published web browser test
+
+on:
+  workflow_run:
+    workflows: ["Build and publish Godot web preview"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-published-godot-web:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Open published Godot game and verify runtime
+        run: |
+          mkdir -p artifacts
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          const fs = require('fs');
+          (async () => {
+            const browser = await chromium.launch({
+              headless: true,
+              args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
+            });
+            const page = await browser.newPage({
+              viewport: { width: 1280, height: 800 },
+              deviceScaleFactor: 1
+            });
+            const pageErrors = [];
+            const failedRequests = [];
+            const badResponses = [];
+            page.on('pageerror', e => pageErrors.push(e.stack || e.message));
+            page.on('requestfailed', r => {
+              if (!r.url().includes('favicon')) failedRequests.push({ url: r.url(), error: r.failure()?.errorText });
+            });
+            page.on('response', r => {
+              if (r.url().startsWith('https://teriboii.github.io/Magiska-Lekparken/') && r.status() >= 400) {
+                badResponses.push({ url: r.url(), status: r.status() });
+              }
+            });
+            const response = await page.goto('https://teriboii.github.io/Magiska-Lekparken/', {
+              waitUntil: 'domcontentloaded',
+              timeout: 60000
+            });
+            await page.waitForTimeout(25000);
+            const state = await page.evaluate(() => {
+              const canvas = document.querySelector('canvas');
+              const text = document.body?.innerText || '';
+              return {
+                title: document.title,
+                httpStatus: performance.getEntriesByType('navigation')[0]?.responseStatus || null,
+                canvasExists: !!canvas,
+                canvasWidth: canvas?.width || 0,
+                canvasHeight: canvas?.height || 0,
+                canvasRect: canvas ? {
+                  width: Math.round(canvas.getBoundingClientRect().width),
+                  height: Math.round(canvas.getBoundingClientRect().height)
+                } : null,
+                bodyText: text.slice(0, 1000),
+                visibleErrorText: /failed to load|could not load|unable to load|runtime error|webgl.*not supported/i.test(text)
+              };
+            });
+            await page.screenshot({ path: 'artifacts/godot-web-desktop.png', fullPage: false });
+            await page.setViewportSize({ width: 800, height: 1280 });
+            await page.waitForTimeout(1000);
+            const mobile = await page.evaluate(() => {
+              const canvas = document.querySelector('canvas');
+              const rect = canvas?.getBoundingClientRect();
+              return {
+                canvasExists: !!canvas,
+                canvasWidth: canvas?.width || 0,
+                canvasHeight: canvas?.height || 0,
+                displayWidth: Math.round(rect?.width || 0),
+                displayHeight: Math.round(rect?.height || 0)
+              };
+            });
+            await page.screenshot({ path: 'artifacts/godot-web-mobile-viewport.png', fullPage: false });
+            const report = { url: page.url(), responseStatus: response?.status(), state, mobile, pageErrors, failedRequests, badResponses };
+            fs.writeFileSync('artifacts/godot-web-browser-report.json', JSON.stringify(report, null, 2));
+            console.log(JSON.stringify(report, null, 2));
+            await browser.close();
+            if (!response || !response.ok()) throw new Error('Published game returned a non-success HTTP response.');
+            if (!state.canvasExists || state.canvasWidth < 100 || state.canvasHeight < 100) throw new Error('Godot canvas did not initialize at desktop viewport.');
+            if (state.canvasRect.width < 100 || state.canvasRect.height < 100) throw new Error('Godot canvas has no visible display size.');
+            if (state.visibleErrorText) throw new Error('Published page displays a likely runtime/load error.');
+            if (!mobile.canvasExists || mobile.canvasWidth < 100 || mobile.canvasHeight < 100 || mobile.displayWidth < 100 || mobile.displayHeight < 100) throw new Error('Godot canvas did not resize to mobile viewport.');
+            if (pageErrors.length) throw new Error('Uncaught browser errors: ' + pageErrors.join('\\n'));
+            if (failedRequests.length) throw new Error('Failed browser requests: ' + JSON.stringify(failedRequests));
+            if (badResponses.length) throw new Error('HTTP errors loading published game assets: ' + JSON.stringify(badResponses));
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
+      - name: Upload browser screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-published-web-browser-test
+          path: artifacts/
+          if-no-files-found: warn
