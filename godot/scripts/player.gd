@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	if touch_direction.length() > 0.1:
 		input_vector = touch_direction.normalized()
 	var camera_basis := camera_pivot.global_transform.basis
-	var direction := (camera_basis.x * input_vector.x + -camera_basis.z * input_vector.y)
+	var direction := (camera_basis.x * input_vector.x + camera_basis.z * input_vector.y)
 	direction.y = 0.0
 	direction = direction.normalized()
 	velocity.x = move_toward(velocity.x, direction.x * walk_speed, acceleration * delta)
