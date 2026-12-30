@@ -1386,12 +1386,12 @@ func _update_extended_world(delta: float) -> void:
 			for car_index in 5:
 				var car := n.get_node_or_null("Car_%d" % car_index) as Node3D
 				if car:
-					var phase := extended_time * (0.75 + float(car_index) * 0.07) + float(car_index) * 1.3
-					car.position = Vector3(sin(phase) * 3.4, 0.52, cos(phase * 0.73) * 1.8)
-					car.rotation.y = -phase * 0.7
+					var car_phase := extended_time * (0.75 + float(car_index) * 0.07) + float(car_index) * 1.3
+					car.position = Vector3(sin(car_phase) * 3.4, 0.52, cos(car_phase * 0.73) * 1.8)
+					car.rotation.y = -car_phase * 0.7
 		elif n.name.begins_with("FountainDrop_"):
-			var phase := float(n.get_meta("phase", 0.0))
-			n.position = Vector3(cos(phase + extended_time * 0.65) * 0.5, 1.35 + absf(sin(extended_time * 2.0 + phase)) * 0.75, sin(phase + extended_time * 0.65) * 0.5)
+			var drop_phase := float(n.get_meta("phase", 0.0))
+			n.position = Vector3(cos(drop_phase + extended_time * 0.65) * 0.5, 1.35 + absf(sin(extended_time * 2.0 + drop_phase)) * 0.75, sin(drop_phase + extended_time * 0.65) * 0.5
 		elif n.name.begins_with("FairyMote_"):
 			n.position.y = 1.8 + sin(extended_time * 1.6 + float(n.get_meta("phase", 0.0))) * 0.65
 			n.rotation.y += delta * 0.7
