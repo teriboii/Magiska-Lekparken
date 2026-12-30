@@ -3,6 +3,7 @@ extends CharacterBody3D
 @export var walk_speed: float = 5.2
 @export var acceleration: float = 18.0
 @export var gravity: float = 20.0
+@export var jump_velocity: float = 7.0
 
 var touch_direction := Vector2.ZERO
 var camera_pivot: Node3D
@@ -57,6 +58,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	else:
 		velocity.y = -0.15
+		if Input.is_action_just_pressed("jump"):
+			velocity.y = jump_velocity
 	if direction.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), delta * 8.0)
 	move_and_slide()
