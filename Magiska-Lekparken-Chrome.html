@@ -426,7 +426,7 @@ function startRide(type,p){
 function updateRide(t){
   if(!rideState)return;
   const r=rideState,k=Number.isFinite(r.duration)?Math.min(1,(t-r.begin)/r.duration):((t-r.begin)/4),s=r.start;
-  if(r.type==='train'){const pathGroup=r.trainGroup.parent;const angle=pathGroup.rotation.y;camera.position.set(pathGroup.position.x+Math.sin(angle)*1.5,1.8,pathGroup.position.z+Math.cos(angle)*1.5);camera.rotation.order='YXZ';camera.rotation.y=angle+Math.PI;camera.rotation.x=-.04;}
+  if(r.type==='train'){const pathGroup=r.trainGroup.userData.engine||r.trainGroup;const angle=pathGroup.rotation.y;camera.position.set(pathGroup.position.x+Math.sin(angle)*1.5,1.8,pathGroup.position.z+Math.cos(angle)*1.5);camera.rotation.order='YXZ';camera.rotation.y=angle+Math.PI;camera.rotation.x=-.04;}
   else if(r.type==='slide'){
     const curve=r.p.group&&r.p.group.userData.slideCurve;
     const e=k*k*(3-2*k);
