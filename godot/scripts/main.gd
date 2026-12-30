@@ -15,6 +15,7 @@ var status_label: Label
 var sun_light: DirectionalLight3D
 
 func _ready() -> void:
+	_load_progress()
 	_build_environment()
 	_build_park()
 	_build_extended_park()
@@ -36,7 +37,9 @@ func _process(delta: float) -> void:
 			collectible.position.y = 1.2 + sin(world_time * 2.2 + collectible.position.x) * 0.18
 			if is_instance_valid(player) and player.global_position.distance_to(collectible.global_position) < 1.5:
 				coins += 1
+				collected_keys.append(str(collectible.name))
 				collectible.queue_free()
+				_save_progress()
 				status_label.text = "Stjärna hittad! Du har %d stjärnor ✨" % coins
 	var nearest: Dictionary = {}
 	var nearest_distance := 999.0
@@ -166,6 +169,35 @@ func _build_hud() -> void:
 	_add_touch_button(controls, "◀", Vector2(-1, 0))
 	_add_touch_button(controls, "▼", Vector2(0, 1))
 	_add_touch_button(controls, "▶", Vector2(1, 0))
+	var view_button := Button.new()
+	view_button.text = "👤 TREDJE PERSON"
+	view_button.custom_minimum_size = Vector2(180, 54)
+	view_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	view_button.offset_left = -200
+	view_button.offset_top = 18
+	view_button.offset_right = -18
+	view_button.offset_bottom = 72
+	view_button.focus_mode = Control.FOCUS_NONE
+	view_button.pressed.connect(func():
+		view_mode = "first" if view_mode == "third" else "third"
+		if is_instance_valid(player):
+			player.set_view_mode(view_mode)
+		view_button.text = "👁️ FÖRSTA PERSON" if view_mode == "first" else "👤 TREDJE PERSON"
+	)
+	layer.add_child(view_button)
+
+	var jump_button := Button.new()
+	jump_button.text = "HOPPA"
+	jump_button.custom_minimum_size = Vector2(110, 58)
+	jump_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	jump_button.offset_left = -140
+	jump_button.offset_top = -166
+	jump_button.offset_right = -20
+	jump_button.offset_bottom = -102
+	jump_button.focus_mode = Control.FOCUS_NONE
+	jump_button.pressed.connect(func(): Input.action_press("jump"); Input.action_release("jump"))
+	layer.add_child(jump_button)
+
 	var interact_button := Button.new()
 	interact_button.text = "INTERAGERA"
 	interact_button.custom_minimum_size = Vector2(150, 62)
@@ -345,6 +377,8 @@ func _create_collectibles() -> void:
 		var star := Node3D.new()
 		star.name = "MagiskStjarna_%02d" % i
 		star.position = positions[i]
+		if collected_keys.has(str(star.name)):
+			continue
 		add_child(star)
 		var orb := MeshInstance3D.new()
 		var mesh := SphereMesh.new()
@@ -514,6 +548,9 @@ var extended_letters: Array[Node3D] = []
 var parents_group: Node3D
 var night_stars: Array[MeshInstance3D] = []
 var moon_light: DirectionalLight3D
+var view_mode := "third"
+var collected_keys: Array[String] = []
+var save_config := ConfigFile.new()
 var sky_material_ref: ProceduralSkyMaterial
 
 func _build_extended_park() -> void:
@@ -838,6 +875,8 @@ func _create_treasures_and_letters() -> void:
 		var chest := Node3D.new()
 		chest.name = "Skattkista_%02d" % i
 		chest.position = treasure_positions[i]
+		if collected_keys.has(str(chest.name)):
+			continue
 		add_child(chest)
 		_add_local_box(chest, "WoodChest", Vector3(0, 0.4, 0), Vector3(0.8, 0.55, 0.6), Color(0.48, 0.25, 0.13))
 		_add_local_box(chest, "GoldTrim", Vector3(0, 0.42, -0.31), Vector3(0.82, 0.1, 0.04), Color(1.0, 0.78, 0.22))
@@ -849,6 +888,8 @@ func _create_treasures_and_letters() -> void:
 	for i in letters.size():
 		var badge := Node3D.new()
 		badge.name = "Bokstav_" + letters[i]
+		if collected_keys.has(str(badge.name)):
+			continue
 		badge.position = [Vector3(-1.2,0.3,3.8), Vector3(2.2,0.3,1.5), Vector3(-3.4,0.3,-2.2), Vector3(3.5,0.3,-4.8), Vector3(-2.8,0.3,-7.2), Vector3(2.8,0.3,-10.8)][i]
 		add_child(badge)
 		var plate := _add_local_cylinder(badge, "LetterPlate", 0.48, 0.12, Vector3.ZERO, Color(0.45,0.28,0.78))
@@ -972,7 +1013,9 @@ func _update_extended_world(delta: float) -> void:
 		chest.rotation.y += delta * 0.22
 		if is_instance_valid(player) and player.global_position.distance_to(chest.global_position) < 1.5:
 			coins += 4
+			collected_keys.append(str(chest.name))
 			chest.queue_free()
+			_save_progress()
 			status_label.text = "Skattkista hittad! +4 mynt och en stjärna! ✨"
 	for badge in extended_letters:
 		if not is_instance_valid(badge):
@@ -982,6 +1025,23 @@ func _update_extended_world(delta: float) -> void:
 			var letter := str(badge.get_meta("letter"))
 			var word := str(badge.get_meta("word"))
 			coins += 1
+			collected_keys.append(str(badge.name))
 			badge.queue_free()
+			_save_progress()
 			status_label.text = "Bokstaven %s – %s som i %s! 🔤" % [letter, letter, word]
 
+
+
+func _load_progress() -> void:
+	var err := save_config.load("user://magiska_lekparken.cfg")
+	if err == OK:
+		coins = int(save_config.get_value("progress", "coins", 0))
+		var saved: Variant = save_config.get_value("progress", "collected", [])
+		if saved is Array:
+			for item in saved:
+				collected_keys.append(str(item))
+
+func _save_progress() -> void:
+	save_config.set_value("progress", "coins", coins)
+	save_config.set_value("progress", "collected", collected_keys)
+	save_config.save("user://magiska_lekparken.cfg")
