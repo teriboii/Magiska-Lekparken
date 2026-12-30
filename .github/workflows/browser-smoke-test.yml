@@ -28,6 +28,16 @@ jobs:
             curl -fsS http://127.0.0.1:4173/Magiska-Lekparken-Chrome.html >/dev/null && break
             sleep 1
           done
+      - name: Check JavaScript syntax with line numbers
+        run: |
+          python3 - <<'PY'
+          import re
+          s=open('Magiska-Lekparken-Chrome.html',encoding='utf-8').read()
+          m=re.search(r'<script>([\\s\\S]*?)</script>',s)
+          assert m, 'Game script not found'
+          open('/tmp/magiska-game.js','w',encoding='utf-8').write(m.group(1))
+          PY
+          node --check /tmp/magiska-game.js
       - name: Launch game in headless Chrome and capture screenshot
         run: |
           mkdir -p artifacts
