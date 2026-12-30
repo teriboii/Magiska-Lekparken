@@ -129,7 +129,7 @@ func _add_touch_button(parent: GridContainer, caption: String, direction: Vector
 	parent.add_child(button)
 
 func _add_box(node_name: String, position: Vector3, size: Vector3, color: Color, collision: bool) -> Node3D:
-	var root := StaticBody3D.new() if collision else Node3D.new()
+	var root: Node3D = StaticBody3D.new() if collision else Node3D.new()
 	root.name = node_name
 	root.position = position
 	var mesh_instance := MeshInstance3D.new()
