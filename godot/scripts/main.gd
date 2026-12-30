@@ -547,7 +547,7 @@ func _interact_with(item: Dictionary) -> void:
 			if not collected_keys.has("Nyckel_Spokherrgarden"):
 				status_label.text = "Dörren är låst! Leta efter den gyllene nyckeln som glimmar nära herrgården. 🗝️"
 			elif not collected_keys.has("Spokvan_Hjalpt"):
-				status_label.text = "Nyckeln passar! Det lilla spöket verkar ledset. Tryck INTERAGERA igen för att trösta det. 👻💜"
+				status_label.text = "Nyckeln passar! Du tröstar det lilla spöket och blir dess vän. 👻💜"
 				_speak_swedish("Det lilla spöket är ledset. Var snäll och hjälp det!")
 				coins += 1
 				collected_keys.append("Spokvan_Hjalpt")
